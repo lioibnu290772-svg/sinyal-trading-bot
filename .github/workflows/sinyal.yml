@@ -2,8 +2,8 @@ name: Sinyal Trading
 
 on:
   schedule:
-    - cron: "1,16,31,46 * * * *"   # cek sinyal tiap 15 menit (UTC)
     - cron: "3 0,12 * * *"          # ringkasan pasar 07:03 & 19:03 WIB
+  # Cek sinyal tiap 15 menit dipicu oleh cron-job.org (workflow_dispatch, mode=sinyal)
   workflow_dispatch:
     inputs:
       mode:
