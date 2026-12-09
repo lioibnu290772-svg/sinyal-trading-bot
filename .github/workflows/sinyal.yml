@@ -9,14 +9,14 @@ on:
       mode:
         description: "Mode"
         type: choice
-        options: [ringkasan, sinyal, backtest, tes]
+        options: [ringkasan, scan, sinyal, backtest, tes]
         default: ringkasan
 
 permissions:
   contents: write
 
 concurrency:
-  group: sinyal
+  group: sinyal-${{ inputs.mode == 'scan' && 'scan' || 'utama' }}
   cancel-in-progress: false
 
 jobs:
@@ -37,6 +37,8 @@ jobs:
         run: |
           if [ "$MODE" = "tes" ]; then
             python sinyal.py --tes
+          elif [ "$MODE" = "scan" ]; then
+            python sinyal.py --scan
           elif [ "$MODE" = "backtest" ]; then
             python sinyal.py --backtest
           elif [ "$MODE" = "ringkasan" ] || [ "$JADWAL" = "3 0,12 * * *" ]; then
