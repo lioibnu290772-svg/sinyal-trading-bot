@@ -3,6 +3,7 @@ Bot sinyal Mean Reversion (RSI + Bollinger Bands) -> Telegram.
 Jalan gratis di GitHub Actions tiap 15 menit. Hanya library bawaan Python.
 
 Aturan sama dengan indikator TradingView "Sinyal MR RSI+BB -> Telegram":
+  XAUUSD: pola dihitung dari futures GC=F (Yahoo), level dikonversi ke spot (Swissquote).
   BUY  : close bar sebelumnya < lower BB, close bar ini kembali > lower BB,
          RSI terendah 3 bar terakhir < 30, ADX < 25, RSI timeframe atas < 50
   SELL : kebalikannya (upper BB, RSI > 70, RSI TF atas > 50)
@@ -21,7 +22,7 @@ import urllib.request
 # ---------------- Pengaturan ----------------
 ASET = {
     # nama tampil : (sumber, simbol)
-    "XAUUSD (Gold futures GC=F)": ("yahoo", "GC=F"),
+    "XAUUSD": ("yahoo", "GC=F"),   # pola dari futures, level dikonversi ke spot
     "BTCUSD": ("coinbase", "BTC-USD"),
     "ETHUSD": ("coinbase", "ETH-USD"),
     "SOLUSD": ("coinbase", "SOL-USD"),
@@ -89,6 +90,33 @@ def ambil(sumber, sym, tf):
         except Exception:
             return candles_yahoo(sym.replace("-USD", "-USD"), tf)
     return candles_yahoo(sym, tf)
+
+
+def harga_spot_xau():
+    """Harga XAUUSD spot terkini (mid) dari feed publik Swissquote."""
+    d = http_json("https://forex-data-feed.swissquote.com/public-quotes/bboquotes/instrument/XAU/USD", tries=2)
+    p = d[0]["spreadProfilePrices"][0]
+    return (p["bid"] + p["ask"]) / 2
+
+
+def selisih_futures(sym, raw):
+    """Selisih futures - spot (USD) untuk konversi level. None kalau bukan emas / gagal."""
+    if sym != "GC=F" or not raw:
+        return None
+    try:
+        return raw[-1][4] - harga_spot_xau()
+    except Exception as e:
+        print("Spot XAU gagal:", e)
+        return None
+
+
+def ke_spot(s, off):
+    if off is None:
+        return s
+    s = dict(s)
+    for k in ("entry", "sl", "tp1", "tp2"):
+        s[k] -= off
+    return s
 
 
 def tutup_saja(c, tf, now=None):
@@ -230,7 +258,8 @@ def fmt(x):
     return f"{x:.6f}"
 
 
-def pesan(nama, tf, s):
+def pesan(nama, tf, s, off=None):
+    s = ke_spot(s, off)
     jam = time.strftime("%d %b %H:%M", time.gmtime(s["t"] + TF_DETIK[tf] + 7 * 3600))
     buy = s["side"] == "BUY"
     ikon = "🟢 BUY" if buy else "🔴 SELL"
@@ -244,7 +273,10 @@ def pesan(nama, tf, s):
                  f"tanda tekanan beli mulai habis. RSI {HTF[tf]} {s['hrsi']:.0f} (di atas 50) mendukung koreksi turun.")
     jelas += (f" Pasar sedang sideways (ADX {s['adx']:.0f}), cocok untuk mean reversion. "
               f"TP di tengah band (R:R {s['rr']:.2f}), SL {SL_ATR}x ATR dari entry.")
-    catatan = "\n⚠️ Harga futures GC=F, beda dari XAUUSD spot. Cek level di chart broker." if "GC=F" in nama else ""
+    catatan = ""
+    if nama == "XAUUSD":
+        catatan = (f"\nLevel sudah dikonversi ke XAUUSD spot (futures - {off:.1f} USD)." if off is not None
+                   else "\n⚠️ Harga spot gagal diambil: level masih harga futures GC=F, cek di chart broker.")
     return (f"{ikon} {nama} ({tf}) · {jam} WIB\n\n"
             f"{jelas}\n\n"
             f"Entry: {fmt(s['entry'])}\n"
@@ -265,7 +297,7 @@ def kirim(text):
         r.read()
 
 
-def status_terkini(c, htf_c, tf):
+def status_terkini(c, htf_c, tf, off=None):
     """Ringkasan kondisi bar tertutup terakhir (untuk mode --ringkasan)."""
     h = [x[2] for x in c]; l = [x[3] for x in c]; cl = [x[4] for x in c]
     basis = sma(cl, BB_LEN)[-1]; sd = stdev(cl, BB_LEN)[-1]
@@ -285,7 +317,7 @@ def status_terkini(c, htf_c, tf):
     else:
         ket = "netral / tengah band"
     tren = "trending kuat, sinyal MR difilter" if ax >= ADX_MAX else "sideways, cocok MR"
-    return (f"  {tf}: {fmt(p)} | RSI {r:.0f} | RSI {HTF[tf]} {hr:.0f} | ADX {ax:.0f} ({tren})\n"
+    return (f"  {tf}: {fmt(p - (off or 0))} | RSI {r:.0f} | RSI {HTF[tf]} {hr:.0f} | ADX {ax:.0f} ({tren})\n"
             f"      posisi band {pos:.0f}% -> {ket}")
 
 
@@ -297,16 +329,20 @@ def main():
         for nama, (src, sym) in ASET.items():
             baris.append(f"\n{nama}")
             try:
-                c15 = tutup_saja(ambil(src, sym, "15m"), "15m")
+                raw15 = ambil(src, sym, "15m")
+                off = selisih_futures(sym, raw15)
+                c15 = tutup_saja(raw15, "15m")
                 c1h = tutup_saja(ambil(src, sym, "1h"), "1h")
                 c4h = tutup_saja(resample(c1h, TF_DETIK["4h"]), "4h")
-                baris.append(status_terkini(c15, c1h, "15m"))
-                baris.append(status_terkini(c1h, c4h, "1h"))
+                if sym == "GC=F":
+                    baris[-1] += " (spot)" if off is not None else " (futures GC=F, spot gagal diambil)"
+                baris.append(status_terkini(c15, c1h, "15m", off))
+                baris.append(status_terkini(c1h, c4h, "1h", off))
                 for tf, c, hc in (("15m", c15, c1h), ("1h", c1h, c4h)):
                     TF_DETIK_SIG, TF_DETIK_HTF = TF_DETIK[tf], TF_DETIK[HTF[tf]]
                     for s in cari_sinyal(c, hc):
                         baris.append(f"  ⚡ Ada sinyal {s['side']} {tf} (detail di pesan berikutnya)")
-                        sinyal_aktif.append(pesan(nama, tf, s))
+                        sinyal_aktif.append(pesan(nama, tf, s, off))
             except Exception as e:
                 baris.append(f"  gagal ambil data: {e}")
         baris.append("\n⚠️ Bukan saran keuangan.")
@@ -324,9 +360,13 @@ def main():
     berubah, error = False, []
     for nama, (src, sym) in ASET.items():
         data_1h = None
+        off = "belum"
         for tf in TIMEFRAME:
             try:
-                c = tutup_saja(ambil(src, sym, tf), tf)
+                raw = ambil(src, sym, tf)
+                if off == "belum":
+                    off = selisih_futures(sym, raw)
+                c = tutup_saja(raw, tf)
                 if tf == "15m":
                     data_1h = data_1h or tutup_saja(ambil(src, sym, "1h"), "1h")
                     htf_c = data_1h
@@ -341,7 +381,7 @@ def main():
                         continue  # sudah dikirim
                     if last and (s["t"] - last) / TF_DETIK[tf] <= COOLDOWN_BAR:
                         continue
-                    kirim(pesan(nama, tf, s))
+                    kirim(pesan(nama, tf, s, None if off == "belum" else off))
                     state[key] = s["t"]; berubah = True
                     print("Terkirim:", key, s["side"])
             except Exception as e:  # satu aset gagal tidak menghentikan yang lain
