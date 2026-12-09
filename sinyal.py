@@ -253,8 +253,51 @@ def kirim(text):
         r.read()
 
 
+def status_terkini(c, htf_c, tf):
+    """Ringkasan kondisi bar tertutup terakhir (untuk mode --ringkasan)."""
+    h = [x[2] for x in c]; l = [x[3] for x in c]; cl = [x[4] for x in c]
+    basis = sma(cl, BB_LEN)[-1]; sd = stdev(cl, BB_LEN)[-1]
+    up, lo = basis + BB_MULT * sd, basis - BB_MULT * sd
+    r = rsi(cl, RSI_LEN)[-1]; ax = adx(h, l, cl, ADX_LEN)[-1]
+    hr = rsi([x[4] for x in htf_c], RSI_LEN)[-1]
+    p = cl[-1]
+    pos = (p - lo) / (up - lo) * 100 if up > lo else 50  # 0 = lower band, 100 = upper band
+    if p < lo:
+        ket = "di BAWAH lower band, tunggu close balik ke dalam (calon BUY)"
+    elif p > up:
+        ket = "di ATAS upper band, tunggu close balik ke dalam (calon SELL)"
+    elif pos <= 15 and r < 40:
+        ket = "dekat lower band, pantau calon BUY"
+    elif pos >= 85 and r > 60:
+        ket = "dekat upper band, pantau calon SELL"
+    else:
+        ket = "netral / tengah band"
+    tren = "trending kuat, sinyal MR difilter" if ax >= ADX_MAX else "sideways, cocok MR"
+    return (f"  {tf}: {fmt(p)} | RSI {r:.0f} | RSI {HTF[tf]} {hr:.0f} | ADX {ax:.0f} ({tren})\n"
+            f"      posisi band {pos:.0f}% -> {ket}")
+
+
 def main():
     global TF_DETIK_SIG, TF_DETIK_HTF
+    if "--ringkasan" in sys.argv:
+        baris = ["📊 Ringkasan pasar " + time.strftime("%d %b %H:%M", time.gmtime(time.time() + 7 * 3600)) + " WIB"]
+        for nama, (src, sym) in ASET.items():
+            baris.append(f"\n{nama}")
+            try:
+                c15 = tutup_saja(ambil(src, sym, "15m"), "15m")
+                c1h = tutup_saja(ambil(src, sym, "1h"), "1h")
+                c4h = tutup_saja(resample(c1h, TF_DETIK["4h"]), "4h")
+                baris.append(status_terkini(c15, c1h, "15m"))
+                baris.append(status_terkini(c1h, c4h, "1h"))
+                for tf, c, hc in (("15m", c15, c1h), ("1h", c1h, c4h)):
+                    TF_DETIK_SIG, TF_DETIK_HTF = TF_DETIK[tf], TF_DETIK[HTF[tf]]
+                    for s in cari_sinyal(c, hc):
+                        baris.append(f"  ⚡ SINYAL {s['side']} {tf}: entry {fmt(s['entry'])}, SL {fmt(s['sl'])}, TP1 {fmt(s['tp1'])}")
+            except Exception as e:
+                baris.append(f"  gagal ambil data: {e}")
+        baris.append("\n⚠️ Bukan saran keuangan.")
+        kirim("\n".join(baris))
+        return
     if "--tes" in sys.argv:
         kirim("✅ Bot sinyal aktif. Memantau XAU, BTC, ETH, SOL di 15m & 1h (RSI + Bollinger).")
         return
