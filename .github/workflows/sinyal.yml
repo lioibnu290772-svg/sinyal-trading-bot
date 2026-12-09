@@ -9,7 +9,7 @@ on:
       mode:
         description: "Mode"
         type: choice
-        options: [ringkasan, sinyal, tes]
+        options: [ringkasan, sinyal, backtest, tes]
         default: ringkasan
 
 permissions:
@@ -37,6 +37,8 @@ jobs:
         run: |
           if [ "$MODE" = "tes" ]; then
             python sinyal.py --tes
+          elif [ "$MODE" = "backtest" ]; then
+            python sinyal.py --backtest
           elif [ "$MODE" = "ringkasan" ] || [ "$JADWAL" = "3 0,12 * * *" ]; then
             python sinyal.py --ringkasan
           else
