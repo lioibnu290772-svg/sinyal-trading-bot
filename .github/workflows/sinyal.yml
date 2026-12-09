@@ -1,0 +1,47 @@
+name: Sinyal Trading
+
+on:
+  schedule:
+    - cron: "1,16,31,46 * * * *"   # tiap 15 menit (waktu UTC), sesudah candle 15m tutup
+  workflow_dispatch:
+    inputs:
+      tes:
+        description: "Kirim pesan tes ke Telegram saja"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sinyal
+  cancel-in-progress: false
+
+jobs:
+  cek:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Jalankan bot
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.tes }}" = "true" ]; then
+            python sinyal.py --tes
+          else
+            python sinyal.py
+          fi
+      - name: Simpan state sinyal
+        run: |
+          if [ -n "$(git status --porcelain state.json)" ]; then
+            git config user.name "sinyal-bot"
+            git config user.email "sinyal-bot@users.noreply.github.com"
+            git add state.json
+            git commit -m "state: sinyal terkirim"
+            git push
+          fi
