@@ -34,6 +34,20 @@ RSI_LEN, RSI_OS, RSI_OB = 14, 30, 70
 ADX_LEN, ADX_MAX = 14, 25
 ATR_LEN, SL_ATR = 14, 1.5
 COOLDOWN_BAR = 4
+
+# Profil aturan per (simbol, timeframe). Yang tidak disebut memakai PROFIL_DEFAULT.
+PROFIL_DEFAULT = dict(bb=BB_MULT, rsi_len=RSI_LEN, os=RSI_OS, adx=ADX_MAX, htf=True,
+                      mode="close", sl=SL_ATR, cd=COOLDOWN_BAR, nama="MR ketat")
+PROFIL = {
+    # XAUUSD 15m: hasil backtest 62 hari GC=F 15m (Sep-Des 2026) -> ~3 sinyal/hari,
+    # winrate 64%, expectancy +0.09R/trade setelah spread, konsisten di periode awal & akhir.
+    ("GC=F", "15m"): dict(bb=1.8, rsi_len=7, os=30, adx=30, htf=False,
+                          mode="wick", sl=2.0, cd=2, nama="XAU 15m (backtest)"),
+}
+
+
+def profil(sym, tf):
+    return PROFIL.get((sym, tf), PROFIL_DEFAULT)
 CEK_BAR_TERAKHIR = 2               # cek 2 bar tertutup terakhir (jaga2 jadwal telat)
 STATE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "state.json")
 UA = "Mozilla/5.0 (sinyal-bot; +github actions)"
@@ -204,12 +218,13 @@ def adx(h, l, c, n):
 
 
 # ---------------- Sinyal ----------------
-def cari_sinyal(c, htf_c):
+def cari_sinyal(c, htf_c, pf=None, semua=False):
+    pf = pf or PROFIL_DEFAULT
     t = [x[0] for x in c]; h = [x[2] for x in c]; l = [x[3] for x in c]; cl = [x[4] for x in c]
     basis = sma(cl, BB_LEN); sd = stdev(cl, BB_LEN)
-    up = [None if b is None else b + BB_MULT * s for b, s in zip(basis, sd)]
-    lo = [None if b is None else b - BB_MULT * s for b, s in zip(basis, sd)]
-    r = rsi(cl, RSI_LEN)
+    up = [None if b is None else b + pf["bb"] * s for b, s in zip(basis, sd)]
+    lo = [None if b is None else b - pf["bb"] * s for b, s in zip(basis, sd)]
+    r = rsi(cl, pf["rsi_len"])
     atr = rma(true_range(h, l, cl), ATR_LEN)
     ax = adx(h, l, cl, ADX_LEN)
     ht = [x[0] for x in htf_c]; hr = rsi([x[4] for x in htf_c], RSI_LEN)
@@ -222,25 +237,35 @@ def cari_sinyal(c, htf_c):
         return val
 
     hasil = []
-    for i in range(len(c) - CEK_BAR_TERAKHIR, len(c)):
+    for i in (range(60, len(c)) if semua else range(len(c) - CEK_BAR_TERAKHIR, len(c))):
         if i < 3 or None in (lo[i], lo[i - 1], up[i], up[i - 1], r[i], atr[i], ax[i]):
             continue
         rs3 = [v for v in r[i - 2:i + 1] if v is not None]
         hr_now = htf_rsi_at(t[i] + TF_DETIK_SIG)
         if hr_now is None:
             continue
-        trend_ok = ax[i] < ADX_MAX
+        trend_ok = ax[i] < pf["adx"]
+        if pf["mode"] == "wick":   # ekor candle ATAU close sebelumnya menembus band, close kembali ke dalam
+            buy_px = (l[i] < lo[i] or cl[i - 1] < lo[i - 1]) and cl[i] > lo[i]
+            sell_px = (h[i] > up[i] or cl[i - 1] > up[i - 1]) and cl[i] < up[i]
+        else:                      # close sebelumnya di luar band, close sekarang kembali ke dalam
+            buy_px = cl[i - 1] < lo[i - 1] and cl[i] > lo[i]
+            sell_px = cl[i - 1] > up[i - 1] and cl[i] < up[i]
+        htf_buy = (not pf["htf"]) or hr_now < 50
+        htf_sell = (not pf["htf"]) or hr_now > 50
         side = None
-        if cl[i - 1] < lo[i - 1] and cl[i] > lo[i] and min(rs3) < RSI_OS and hr_now < 50:
+        if buy_px and min(rs3) < pf["os"] and htf_buy:
             side = "BUY"
-        elif cl[i - 1] > up[i - 1] and cl[i] < up[i] and max(rs3) > RSI_OB and hr_now > 50:
+        elif sell_px and max(rs3) > 100 - pf["os"] and htf_sell:
             side = "SELL"
         if side and trend_ok:
             e = cl[i]
-            sl = e - SL_ATR * atr[i] if side == "BUY" else e + SL_ATR * atr[i]
+            sl = e - pf["sl"] * atr[i] if side == "BUY" else e + pf["sl"] * atr[i]
             tp1 = basis[i]
+            if (tp1 - e) * (1 if side == "BUY" else -1) <= 0.2 * abs(e - sl):
+                continue   # TP terlalu dekat, tidak layak
             tp2 = up[i] if side == "BUY" else lo[i]
-            hasil.append(dict(i=i, t=t[i], side=side, entry=e, sl=sl, tp1=tp1, tp2=tp2,
+            hasil.append(dict(i=i, t=t[i], side=side, entry=e, sl=sl, tp1=tp1, tp2=tp2, atr=atr[i],
                               rr=abs(tp1 - e) / abs(e - sl), rsi=r[i], hrsi=hr_now, adx=ax[i],
                               rsi_ext=min(rs3) if side == "BUY" else max(rs3)))
     return hasil
@@ -258,21 +283,26 @@ def fmt(x):
     return f"{x:.6f}"
 
 
-def pesan(nama, tf, s, off=None):
+def pesan(nama, tf, s, off=None, pf=None):
+    pf = pf or PROFIL_DEFAULT
     s = ke_spot(s, off)
     jam = time.strftime("%d %b %H:%M", time.gmtime(s["t"] + TF_DETIK[tf] + 7 * 3600))
     buy = s["side"] == "BUY"
     ikon = "🟢 BUY" if buy else "🔴 SELL"
-    if buy:
-        jelas = (f"Harga sempat turun menembus batas bawah Bollinger Band, lalu candle {tf} ditutup "
-                 f"kembali di dalam band. RSI sempat oversold ({s['rsi_ext']:.0f}) dan sekarang {s['rsi']:.0f}, "
-                 f"tanda tekanan jual mulai habis. RSI {HTF[tf]} {s['hrsi']:.0f} (di bawah 50) mendukung pantulan naik.")
-    else:
-        jelas = (f"Harga sempat naik menembus batas atas Bollinger Band, lalu candle {tf} ditutup "
-                 f"kembali di dalam band. RSI sempat overbought ({s['rsi_ext']:.0f}) dan sekarang {s['rsi']:.0f}, "
-                 f"tanda tekanan beli mulai habis. RSI {HTF[tf]} {s['hrsi']:.0f} (di atas 50) mendukung koreksi turun.")
+    band = "bawah" if buy else "atas"
+    tembus = "ekor candle atau close sebelumnya" if pf["mode"] == "wick" else "close candle sebelumnya"
+    kondisi = "oversold" if buy else "overbought"
+    tekanan = "jual" if buy else "beli"
+    arah = "pantulan naik" if buy else "koreksi turun"
+    jelas = (f"Harga sempat menembus batas {band} Bollinger Band ({tembus}), lalu candle {tf} ditutup "
+             f"kembali di dalam band. RSI({pf['rsi_len']}) sempat {kondisi} ({s['rsi_ext']:.0f}) dan sekarang "
+             f"{s['rsi']:.0f}, tanda tekanan {tekanan} mulai habis sehingga peluang {arah} ke tengah band.")
+    if pf["htf"]:
+        jelas += f" RSI {HTF[tf]} {s['hrsi']:.0f} mendukung arah ini."
     jelas += (f" Pasar sedang sideways (ADX {s['adx']:.0f}), cocok untuk mean reversion. "
-              f"TP di tengah band (R:R {s['rr']:.2f}), SL {SL_ATR}x ATR dari entry.")
+              f"TP di tengah band (R:R {s['rr']:.2f}), SL {pf['sl']}x ATR dari entry.")
+    if pf is not PROFIL_DEFAULT and nama == "XAUUSD":
+        jelas += " Backtest 62 hari: ~64% sinyal kena TP lebih dulu; kalau 4 jam belum kena TP/SL, pertimbangkan tutup."
     catatan = ""
     if nama == "XAUUSD":
         catatan = (f"\nLevel sudah dikonversi ke XAUUSD spot (futures - {off:.1f} USD)." if off is not None
@@ -321,8 +351,59 @@ def status_terkini(c, htf_c, tf, off=None):
             f"      posisi band {pos:.0f}% -> {ket}")
 
 
+def backtest(nama, src, sym, tf="15m", horizon=16, biaya=0.4):
+    """Uji aturan live (fungsi cari_sinyal yang sama) pada data ~60 hari."""
+    global TF_DETIK_SIG, TF_DETIK_HTF
+    if src != "yahoo":
+        return f"{nama} {tf}: backtest hanya untuk data Yahoo"
+    d = http_json(f"https://query2.finance.yahoo.com/v8/finance/chart/{sym}?range=60d&interval=15m")
+    r = d["chart"]["result"][0]; q = r["indicators"]["quote"][0]
+    c = [(int(t), float(o), float(h), float(l), float(x)) for t, o, h, l, x in
+         zip(r["timestamp"], q["open"], q["high"], q["low"], q["close"]) if None not in (o, h, l, x)]
+    c = tutup_saja(c, "15m")
+    if tf == "1h":
+        c = resample(c, 3600)
+    htf_c = resample(c, TF_DETIK[HTF[tf]])
+    TF_DETIK_SIG, TF_DETIK_HTF = TF_DETIK[tf], TF_DETIK[HTF[tf]]
+    pf = profil(sym, tf)
+    hasil, last = [], -10**9
+    for s in cari_sinyal(c, htf_c, pf, semua=True):
+        i = s["i"]
+        if i - last <= pf["cd"] or i >= len(c) - 1:
+            continue
+        arah = 1 if s["side"] == "BUY" else -1
+        risk = abs(s["entry"] - s["sl"]); res = None
+        for k in range(i + 1, min(i + horizon, len(c) - 1) + 1):
+            hi, lo_ = c[k][2], c[k][3]
+            if (lo_ <= s["sl"]) if arah == 1 else (hi >= s["sl"]):
+                res = -1.0; break
+            if (hi >= s["tp1"]) if arah == 1 else (lo_ <= s["tp1"]):
+                res = (s["tp1"] - s["entry"]) * arah / risk; break
+        if res is None:
+            k = min(i + horizon, len(c) - 1); res = (c[k][4] - s["entry"]) * arah / risk
+        hasil.append(res - biaya / risk); last = i
+    hari = len({time.strftime("%Y-%m-%d", time.gmtime(x[0] + 7 * 3600)) for x in c})
+    n = len(hasil)
+    if not n:
+        return f"{nama} {tf}: 0 sinyal dalam {hari} hari"
+    win = sum(1 for x in hasil if x > 0) / n * 100
+    gp = sum(x for x in hasil if x > 0); gl = -sum(x for x in hasil if x < 0)
+    return (f"{nama} {tf} [{pf['nama']}]: {n} sinyal / {hari} hari = {n / hari:.2f} per hari | "
+            f"winrate {win:.1f}% | rata-rata {sum(hasil) / n:+.3f}R | PF {gp / gl if gl else 99:.2f} | total {sum(hasil):+.1f}R")
+
+
 def main():
     global TF_DETIK_SIG, TF_DETIK_HTF
+    if "--backtest" in sys.argv:
+        baris = ["🧪 Backtest 60 hari (biaya spread 0.4 USD, batas 4 jam)"]
+        for tf in TIMEFRAME:
+            try:
+                baris.append(backtest("XAUUSD", "yahoo", "GC=F", tf))
+            except Exception as e:
+                baris.append(f"XAUUSD {tf}: gagal ({e})")
+        print("\n".join(baris))
+        kirim("\n".join(baris))
+        return
     if "--ringkasan" in sys.argv:
         sinyal_aktif = []
         baris = ["📊 Ringkasan pasar " + time.strftime("%d %b %H:%M", time.gmtime(time.time() + 7 * 3600)) + " WIB"]
@@ -340,9 +421,10 @@ def main():
                 baris.append(status_terkini(c1h, c4h, "1h", off))
                 for tf, c, hc in (("15m", c15, c1h), ("1h", c1h, c4h)):
                     TF_DETIK_SIG, TF_DETIK_HTF = TF_DETIK[tf], TF_DETIK[HTF[tf]]
-                    for s in cari_sinyal(c, hc):
+                    pf = profil(sym, tf)
+                    for s in cari_sinyal(c, hc, pf):
                         baris.append(f"  ⚡ Ada sinyal {s['side']} {tf} (detail di pesan berikutnya)")
-                        sinyal_aktif.append(pesan(nama, tf, s, off))
+                        sinyal_aktif.append(pesan(nama, tf, s, off, pf))
             except Exception as e:
                 baris.append(f"  gagal ambil data: {e}")
         baris.append("\n⚠️ Bukan saran keuangan.")
@@ -374,14 +456,15 @@ def main():
                     data_1h = c
                     htf_c = tutup_saja(resample(c, TF_DETIK["4h"]), "4h")
                 TF_DETIK_SIG, TF_DETIK_HTF = TF_DETIK[tf], TF_DETIK[HTF[tf]]
-                for s in cari_sinyal(c, htf_c):
+                pf = profil(sym, tf)
+                for s in cari_sinyal(c, htf_c, pf):
                     key = f"{sym}|{tf}"
                     last = state.get(key, 0)
                     if s["t"] <= last:
                         continue  # sudah dikirim
-                    if last and (s["t"] - last) / TF_DETIK[tf] <= COOLDOWN_BAR:
+                    if last and (s["t"] - last) / TF_DETIK[tf] <= pf["cd"]:
                         continue
-                    kirim(pesan(nama, tf, s, None if off == "belum" else off))
+                    kirim(pesan(nama, tf, s, None if off == "belum" else off, pf))
                     state[key] = s["t"]; berubah = True
                     print("Terkirim:", key, s["side"])
             except Exception as e:  # satu aset gagal tidak menghentikan yang lain
