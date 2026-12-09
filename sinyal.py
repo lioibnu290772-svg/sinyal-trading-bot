@@ -213,7 +213,8 @@ def cari_sinyal(c, htf_c):
             tp1 = basis[i]
             tp2 = up[i] if side == "BUY" else lo[i]
             hasil.append(dict(i=i, t=t[i], side=side, entry=e, sl=sl, tp1=tp1, tp2=tp2,
-                              rr=abs(tp1 - e) / abs(e - sl), rsi=r[i], hrsi=hr_now, adx=ax[i]))
+                              rr=abs(tp1 - e) / abs(e - sl), rsi=r[i], hrsi=hr_now, adx=ax[i],
+                              rsi_ext=min(rs3) if side == "BUY" else max(rs3)))
     return hasil
 
 
@@ -231,15 +232,26 @@ def fmt(x):
 
 def pesan(nama, tf, s):
     jam = time.strftime("%d %b %H:%M", time.gmtime(s["t"] + TF_DETIK[tf] + 7 * 3600))
-    ikon = "🟢 BUY" if s["side"] == "BUY" else "🔴 SELL"
-    return (f"{ikon} {nama} ({tf})\n"
-            f"Bar tutup: {jam} WIB\n"
+    buy = s["side"] == "BUY"
+    ikon = "🟢 BUY" if buy else "🔴 SELL"
+    if buy:
+        jelas = (f"Harga sempat turun menembus batas bawah Bollinger Band, lalu candle {tf} ditutup "
+                 f"kembali di dalam band. RSI sempat oversold ({s['rsi_ext']:.0f}) dan sekarang {s['rsi']:.0f}, "
+                 f"tanda tekanan jual mulai habis. RSI {HTF[tf]} {s['hrsi']:.0f} (di bawah 50) mendukung pantulan naik.")
+    else:
+        jelas = (f"Harga sempat naik menembus batas atas Bollinger Band, lalu candle {tf} ditutup "
+                 f"kembali di dalam band. RSI sempat overbought ({s['rsi_ext']:.0f}) dan sekarang {s['rsi']:.0f}, "
+                 f"tanda tekanan beli mulai habis. RSI {HTF[tf]} {s['hrsi']:.0f} (di atas 50) mendukung koreksi turun.")
+    jelas += (f" Pasar sedang sideways (ADX {s['adx']:.0f}), cocok untuk mean reversion. "
+              f"TP di tengah band (R:R {s['rr']:.2f}), SL {SL_ATR}x ATR dari entry.")
+    catatan = "\n⚠️ Harga futures GC=F, beda dari XAUUSD spot. Cek level di chart broker." if "GC=F" in nama else ""
+    return (f"{ikon} {nama} ({tf}) · {jam} WIB\n\n"
+            f"{jelas}\n\n"
             f"Entry: {fmt(s['entry'])}\n"
+            f"TP: {fmt(s['tp1'])} (lanjutan {fmt(s['tp2'])})\n"
             f"SL: {fmt(s['sl'])}\n"
-            f"TP1 (tengah BB): {fmt(s['tp1'])}  R:R {s['rr']:.2f}\n"
-            f"TP2 (band seberang): {fmt(s['tp2'])}\n"
-            f"RSI {s['rsi']:.1f} | RSI {HTF[tf]} {s['hrsi']:.1f} | ADX {s['adx']:.1f}\n"
-            f"⚠️ Sinyal bantu, bukan saran keuangan.")
+            f"{catatan}\n"
+            f"Sinyal bantu, bukan saran keuangan.")
 
 
 def kirim(text):
@@ -280,6 +292,7 @@ def status_terkini(c, htf_c, tf):
 def main():
     global TF_DETIK_SIG, TF_DETIK_HTF
     if "--ringkasan" in sys.argv:
+        sinyal_aktif = []
         baris = ["📊 Ringkasan pasar " + time.strftime("%d %b %H:%M", time.gmtime(time.time() + 7 * 3600)) + " WIB"]
         for nama, (src, sym) in ASET.items():
             baris.append(f"\n{nama}")
@@ -292,11 +305,14 @@ def main():
                 for tf, c, hc in (("15m", c15, c1h), ("1h", c1h, c4h)):
                     TF_DETIK_SIG, TF_DETIK_HTF = TF_DETIK[tf], TF_DETIK[HTF[tf]]
                     for s in cari_sinyal(c, hc):
-                        baris.append(f"  ⚡ SINYAL {s['side']} {tf}: entry {fmt(s['entry'])}, SL {fmt(s['sl'])}, TP1 {fmt(s['tp1'])}")
+                        baris.append(f"  ⚡ Ada sinyal {s['side']} {tf} (detail di pesan berikutnya)")
+                        sinyal_aktif.append(pesan(nama, tf, s))
             except Exception as e:
                 baris.append(f"  gagal ambil data: {e}")
         baris.append("\n⚠️ Bukan saran keuangan.")
         kirim("\n".join(baris))
+        for p in sinyal_aktif:
+            kirim(p)
         return
     if "--tes" in sys.argv:
         kirim("✅ Bot sinyal aktif. Memantau XAU, BTC, ETH, SOL di 15m & 1h (RSI + Bollinger).")
