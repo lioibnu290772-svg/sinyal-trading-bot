@@ -392,8 +392,146 @@ def backtest(nama, src, sym, tf="15m", horizon=16, biaya=0.4):
             f"winrate {win:.1f}% | rata-rata {sum(hasil) / n:+.3f}R | PF {gp / gl if gl else 99:.2f} | total {sum(hasil):+.1f}R")
 
 
+def alasan_tidak_ada(c, htf_c, tf, pf, off=None):
+    """Jelaskan syarat mana yang belum terpenuhi pada candle tertutup terakhir."""
+    h = [x[2] for x in c]; l = [x[3] for x in c]; cl = [x[4] for x in c]
+    basis = sma(cl, BB_LEN)[-1]; sd = stdev(cl, BB_LEN)[-1]
+    sd2 = stdev(cl, BB_LEN)[-2]; basis2 = sma(cl, BB_LEN)[-2]
+    up, lo = basis + pf["bb"] * sd, basis - pf["bb"] * sd
+    up2, lo2 = basis2 + pf["bb"] * sd2, basis2 - pf["bb"] * sd2
+    r = rsi(cl, pf["rsi_len"]); rs3 = [v for v in r[-3:] if v is not None]
+    ax = adx(h, l, cl, ADX_LEN)[-1]
+    hr = rsi([x[4] for x in htf_c], RSI_LEN)[-1]
+    p = cl[-1]
+    pos = (p - lo) / (up - lo) * 100 if up > lo else 50
+    sisi = "SELL" if pos >= 50 else "BUY"
+    kurang, ok = [], []
+    if sisi == "SELL":
+        tembus = (h[-1] > up or cl[-2] > up2) if pf["mode"] == "wick" else cl[-2] > up2
+        balik = p < up
+        if not tembus:
+            kurang.append(f"harga belum menembus band atas (posisi {pos:.0f}% band)")
+        elif not balik:
+            kurang.append("harga masih di atas band atas, tunggu candle close kembali ke dalam")
+        else:
+            ok.append("pola tembus-balik band atas ✓")
+        if max(rs3) > 100 - pf["os"]:
+            ok.append(f"RSI({pf['rsi_len']}) {max(rs3):.0f} ✓")
+        else:
+            kurang.append(f"RSI({pf['rsi_len']}) {r[-1]:.0f}, perlu sempat > {100 - pf['os']}")
+        if pf["htf"]:
+            (ok if hr > 50 else kurang).append(f"RSI {HTF[tf]} {hr:.0f}" + (" ✓" if hr > 50 else ", perlu > 50"))
+    else:
+        tembus = (l[-1] < lo or cl[-2] < lo2) if pf["mode"] == "wick" else cl[-2] < lo2
+        balik = p > lo
+        if not tembus:
+            kurang.append(f"harga belum menembus band bawah (posisi {pos:.0f}% band)")
+        elif not balik:
+            kurang.append("harga masih di bawah band bawah, tunggu candle close kembali ke dalam")
+        else:
+            ok.append("pola tembus-balik band bawah ✓")
+        if min(rs3) < pf["os"]:
+            ok.append(f"RSI({pf['rsi_len']}) {min(rs3):.0f} ✓")
+        else:
+            kurang.append(f"RSI({pf['rsi_len']}) {r[-1]:.0f}, perlu sempat < {pf['os']}")
+        if pf["htf"]:
+            (ok if hr < 50 else kurang).append(f"RSI {HTF[tf]} {hr:.0f}" + (" ✓" if hr < 50 else ", perlu < 50"))
+    if ax < pf["adx"]:
+        ok.append(f"ADX {ax:.0f} ✓")
+    else:
+        kurang.append(f"ADX {ax:.0f} (trending kuat, batas < {pf['adx']})")
+    if not kurang:
+        kurang.append("TP terlalu dekat dengan entry / sinyal sudah terkirim sebelumnya")
+    harga = fmt(p - (off or 0))
+    return f"  {tf} ({harga}) calon {sisi}: belum karena " + "; ".join(kurang) + (f". Sudah: " + ", ".join(ok) if ok else "")
+
+
+def sinyal_masih_valid(c, htf_c, pf, tf, maks_bar=8):
+    """Sinyal dalam ~2 jam (15m) terakhir yang belum kena TP/SL dan harga masih dekat entry."""
+    hasil = []
+    for s in cari_sinyal(c, htf_c, pf, semua=True):
+        if s["i"] < len(c) - maks_bar or s["i"] >= len(c) - CEK_BAR_TERAKHIR:
+            continue
+        arah = 1 if s["side"] == "BUY" else -1
+        kena = False
+        for k in range(s["i"] + 1, len(c)):
+            if (c[k][3] <= s["sl"] if arah == 1 else c[k][2] >= s["sl"]) or \
+               (c[k][2] >= s["tp1"] if arah == 1 else c[k][3] <= s["tp1"]):
+                kena = True; break
+        jarak_tp = abs(s["tp1"] - s["entry"])
+        maju = (c[-1][4] - s["entry"]) * arah
+        if not kena and maju < 0.3 * jarak_tp:
+            hasil.append(s)
+    return hasil[-1:]
+
+
+def ada_perintah_scan(state):
+    """Cek pesan Telegram baru (getUpdates). True kalau ada /start atau /scan dari pemilik bot."""
+    token = os.environ.get("TELEGRAM_TOKEN"); chat = os.environ.get("TELEGRAM_CHAT_ID")
+    if not token or not chat:
+        return False
+    try:
+        off = state.get("tg_offset", 0)
+        d = http_json(f"https://api.telegram.org/bot{token}/getUpdates?offset={off + 1}&timeout=0", tries=1)
+    except Exception as e:   # misal webhook aktif (409) -> abaikan
+        print("getUpdates dilewati:", e)
+        return False
+    minta = False
+    for u in d.get("result", []):
+        state["tg_offset"] = max(state.get("tg_offset", 0), u["update_id"])
+        m = u.get("message") or {}
+        teks = (m.get("text") or "").strip().lower()
+        if str(m.get("chat", {}).get("id")) == str(chat) and teks.split("@")[0] in ("/start", "/scan", "/sinyal"):
+            minta = True
+    return minta
+
+
+def scan_sekarang():
+    """Mode --scan: dipicu /start di Telegram. Kirim sinyal bagus, atau alasan kenapa tidak ada."""
+    global TF_DETIK_SIG, TF_DETIK_HTF
+    jam = time.strftime("%d %b %H:%M", time.gmtime(time.time() + 7 * 3600))
+    temuan, alasan = [], []
+    for nama, (src, sym) in ASET.items():
+        try:
+            raw15 = ambil(src, sym, "15m")
+            off = selisih_futures(sym, raw15)
+            c15 = tutup_saja(raw15, "15m")
+            c1h = tutup_saja(ambil(src, sym, "1h"), "1h")
+            c4h = tutup_saja(resample(c1h, TF_DETIK["4h"]), "4h")
+            baris = []
+            for tf, c, hc in (("15m", c15, c1h), ("1h", c1h, c4h)):
+                TF_DETIK_SIG, TF_DETIK_HTF = TF_DETIK[tf], TF_DETIK[HTF[tf]]
+                pf = profil(sym, tf)
+                baru = cari_sinyal(c, hc, pf)
+                if baru:
+                    temuan.append(pesan(nama, tf, baru[-1], off, pf))
+                    continue
+                lama = sinyal_masih_valid(c, hc, pf, tf)
+                if lama:
+                    s = lama[-1]
+                    temuan.append("♻️ MASIH VALID (sinyal " + str(len(c) - 1 - s["i"]) + " candle lalu, harga sekarang "
+                                  + fmt(c[-1][4] - (off or 0)) + ")\n\n" + pesan(nama, tf, s, off, pf))
+                    continue
+                baris.append(alasan_tidak_ada(c, hc, tf, pf, off))
+            if baris:
+                alasan.append(f"{nama}\n" + "\n".join(baris))
+        except Exception as e:
+            alasan.append(f"{nama}: gagal ambil data ({e})")
+    if temuan:
+        kirim(f"🔍 Scan {jam} WIB: ada {len(temuan)} sinyal layak, detail di pesan berikut.")
+        for t in temuan:
+            kirim(t)
+    if alasan:
+        judul = "Aset lain belum memenuhi syarat:" if temuan else "Belum ada sinyal yang layak saat ini. Alasannya:"
+        kirim(f"🔍 Scan {jam} WIB\n{judul}\n\n" + "\n\n".join(alasan)
+              + "\n\nKirim /start lagi kapan saja untuk scan ulang. Bukan saran keuangan.")
+
+
 def main():
     global TF_DETIK_SIG, TF_DETIK_HTF
+    if "--scan" in sys.argv:
+        scan_sekarang()
+        return
     if "--backtest" in sys.argv:
         baris = ["🧪 Backtest 60 hari (biaya spread 0.4 USD, batas 4 jam)"]
         for tf in TIMEFRAME:
@@ -440,6 +578,11 @@ def main():
     except Exception:
         state = {}
     berubah, error = False, []
+    off_lama = state.get("tg_offset", 0)
+    if ada_perintah_scan(state):
+        scan_sekarang()
+    if state.get("tg_offset", 0) != off_lama:
+        berubah = True
     for nama, (src, sym) in ASET.items():
         data_1h = None
         off = "belum"
