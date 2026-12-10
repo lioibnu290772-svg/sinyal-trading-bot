@@ -50,6 +50,7 @@ def profil(sym, tf):
     return PROFIL.get((sym, tf), PROFIL_DEFAULT)
 CEK_BAR_TERAKHIR = 2               # cek 2 bar tertutup terakhir (jaga2 jadwal telat)
 BATAS_TELAT = 20 * 60              # sinyal otomatis hanya dikirim maks 20 menit setelah candle tutup
+BATAS_CEK_ULANG = 3 * 3600         # sinyal terkirim dicek ulang validitasnya selama 3 jam
 STATE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "state.json")
 UA = "Mozilla/5.0 (sinyal-bot; +github actions)"
 TF_DETIK = {"15m": 900, "1h": 3600, "4h": 14400}
@@ -328,7 +329,54 @@ def kirim(text):
     req = urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage", data=data,
                                  headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=30) as r:
-        r.read()
+        try:
+            return json.loads(r.read().decode())["result"]["message_id"]
+        except Exception:
+            return None
+
+
+def hapus_pesan(message_id):
+    """Hapus pesan bot dari chat Telegram (bisa sampai 48 jam setelah dikirim)."""
+    token = os.environ.get("TELEGRAM_TOKEN"); chat = os.environ.get("TELEGRAM_CHAT_ID")
+    if not token or not chat:
+        print("[DRY RUN] hapus pesan", message_id); return True
+    data = json.dumps({"chat_id": chat, "message_id": message_id}).encode()
+    req = urllib.request.Request(f"https://api.telegram.org/bot{token}/deleteMessage", data=data,
+                                 headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return bool(json.loads(r.read().decode()).get("ok"))
+    except Exception as e:
+        print("Hapus pesan gagal:", e)
+        return False
+
+
+def cek_validitas(state, sym, tf, c, semua_t, nama):
+    """Sinyal terkirim (< BATAS_CEK_ULANG) yang candle/polanya tidak ada lagi di data -> hapus dari chat."""
+    berubah = False
+    pesan_ids = state.setdefault("pesan", {})
+    for kunci, (mid, dikirim) in list(pesan_ids.items()):
+        k_sym, k_tf, t = kunci.split("|")
+        if (k_sym, k_tf) != (sym, tf):
+            continue
+        if time.time() - dikirim > BATAS_CEK_ULANG:
+            del pesan_ids[kunci]; berubah = True   # sudah lewat masa cek -> berhenti melacak
+            continue
+        t = int(t)
+        ada_candle = any(x[0] == t for x in c)
+        if t % TF_DETIK[tf] == 0 and ada_candle and t in semua_t:
+            continue   # masih valid
+        if not ada_candle and c and t > c[-1][0]:
+            continue   # data belum sampai (jarang) -> cek lagi nanti
+        alasan = "jam candle tidak valid" if t % TF_DETIK[tf] else "pola sinyal hilang setelah data candle diperbarui"
+        if hapus_pesan(mid):
+            jam = time.strftime("%d %b %H:%M", time.gmtime(t + TF_DETIK[tf] + 7 * 3600))
+            kirim(f"🗑 Sinyal {nama} {tf} ({jam} WIB) dibatalkan & dihapus: {alasan}. "
+                  f"Kalau sudah terlanjur entry, kelola manual dari chart broker.")
+            state.setdefault("batal", []).append(f"{sym}|{tf}|{t}")
+            print("Sinyal dihapus:", kunci, alasan)
+        del pesan_ids[kunci]; berubah = True
+    return berubah
 
 
 def status_terkini(c, htf_c, tf, off=None):
@@ -542,7 +590,12 @@ def nilai_hasil(c, s, horizon=16):
 def kirim_rangkuman(hari=7):
     global TF_DETIK_SIG, TF_DETIK_HTF
     batas = time.time() - hari * 86400
-    daftar = [(k, t) for k, t in riwayat_terkirim() if t >= batas]
+    try:
+        batal = set(json.load(open(STATE_FILE)).get("batal", []))
+    except Exception:
+        batal = set()
+    daftar = [(k, t) for k, t in riwayat_terkirim() if t >= batas and f"{k}|{t}" not in batal
+              and k.split("|")[1] in TF_DETIK and t % TF_DETIK[k.split("|")[1]] == 0]
     if not daftar:
         kirim(f"📒 Rangkuman {hari} hari: belum ada sinyal otomatis yang terkirim.")
         return
@@ -711,6 +764,10 @@ def main():
                     htf_c = tutup_saja(resample(c, TF_DETIK["4h"]), "4h")
                 TF_DETIK_SIG, TF_DETIK_HTF = TF_DETIK[tf], TF_DETIK[HTF[tf]]
                 pf = profil(sym, tf)
+                if any(k.startswith(f"{sym}|{tf}|") for k in state.get("pesan", {})):
+                    semua_t = {x["t"] for x in cari_sinyal(c, htf_c, pf, semua=True)}
+                    if cek_validitas(state, sym, tf, c, semua_t, nama):
+                        berubah = True
                 for s in cari_sinyal(c, htf_c, pf):
                     key = f"{sym}|{tf}"
                     last = state.get(key, 0)
@@ -725,7 +782,9 @@ def main():
                         print(f"Dilewati (basi {umur / 60:.0f} menit):", key, s["side"])
                         continue
                     state[key] = s["t"]
-                    kirim(pesan(nama, tf, s, None if off == "belum" else off, pf))
+                    mid = kirim(pesan(nama, tf, s, None if off == "belum" else off, pf))
+                    if mid:
+                        state.setdefault("pesan", {})[f"{key}|{s['t']}"] = [mid, int(time.time())]
                     print("Terkirim:", key, s["side"])
             except Exception as e:  # satu aset gagal tidak menghentikan yang lain
                 error.append(f"{nama} {tf}: {e}")
