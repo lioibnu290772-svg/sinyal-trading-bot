@@ -49,6 +49,7 @@ PROFIL = {
 def profil(sym, tf):
     return PROFIL.get((sym, tf), PROFIL_DEFAULT)
 CEK_BAR_TERAKHIR = 2               # cek 2 bar tertutup terakhir (jaga2 jadwal telat)
+BATAS_TELAT = 20 * 60              # sinyal otomatis hanya dikirim maks 20 menit setelah candle tutup
 STATE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "state.json")
 UA = "Mozilla/5.0 (sinyal-bot; +github actions)"
 TF_DETIK = {"15m": 900, "1h": 3600, "4h": 14400}
@@ -519,7 +520,7 @@ def riwayat_terkirim():
         except Exception:
             continue
         for k, t in d.items():
-            if "|" in k and isinstance(t, int):
+            if "|" in k and isinstance(t, int) and not k.startswith("lewat|"):
                 hasil.add((k, t))
     return sorted(hasil, key=lambda x: x[1])
 
@@ -713,12 +714,18 @@ def main():
                 for s in cari_sinyal(c, htf_c, pf):
                     key = f"{sym}|{tf}"
                     last = state.get(key, 0)
-                    if s["t"] <= last:
-                        continue  # sudah dikirim
+                    if s["t"] <= max(last, state.get("lewat|" + key, 0)):
+                        continue  # sudah dikirim / sudah dilewati
                     if last and (s["t"] - last) / TF_DETIK[tf] <= pf["cd"]:
                         continue
+                    berubah = True
+                    umur = time.time() - (s["t"] + TF_DETIK[tf])
+                    if umur > BATAS_TELAT:   # candle sudah lama tutup -> harga entry basi, jangan kirim
+                        state["lewat|" + key] = s["t"]
+                        print(f"Dilewati (basi {umur / 60:.0f} menit):", key, s["side"])
+                        continue
+                    state[key] = s["t"]
                     kirim(pesan(nama, tf, s, None if off == "belum" else off, pf))
-                    state[key] = s["t"]; berubah = True
                     print("Terkirim:", key, s["side"])
             except Exception as e:  # satu aset gagal tidak menghentikan yang lain
                 error.append(f"{nama} {tf}: {e}")
