@@ -52,10 +52,10 @@ jobs:
           fi
       - name: Simpan state sinyal
         run: |
-          if [ -n "$(git status --porcelain state.json)" ]; then
+          if [ -n "$(git status --porcelain state.json sinyal_ea.txt)" ]; then
             git config user.name "sinyal-bot"
             git config user.email "sinyal-bot@users.noreply.github.com"
-            git add state.json
+            git add state.json sinyal_ea.txt
             git commit -m "state: sinyal terkirim"
             git pull --rebase
             git push
