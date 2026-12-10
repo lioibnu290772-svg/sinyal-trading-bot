@@ -466,24 +466,125 @@ def sinyal_masih_valid(c, htf_c, pf, tf, maks_bar=8):
 
 
 def ada_perintah_scan(state):
-    """Cek pesan Telegram baru (getUpdates). True kalau ada /start atau /scan dari pemilik bot."""
+    """Cek pesan Telegram baru (getUpdates). Kembalikan set perintah: {'scan', 'rangkuman'}."""
     token = os.environ.get("TELEGRAM_TOKEN"); chat = os.environ.get("TELEGRAM_CHAT_ID")
     if not token or not chat:
-        return False
+        return set()
     try:
         off = state.get("tg_offset", 0)
         d = http_json(f"https://api.telegram.org/bot{token}/getUpdates?offset={off + 1}&timeout=0", tries=1)
     except Exception as e:   # misal webhook aktif (409) -> abaikan
         print("getUpdates dilewati:", e)
-        return False
-    minta = False
+        return set()
+    minta = set()
     for u in d.get("result", []):
         state["tg_offset"] = max(state.get("tg_offset", 0), u["update_id"])
         m = u.get("message") or {}
         teks = (m.get("text") or "").strip().lower()
-        if str(m.get("chat", {}).get("id")) == str(chat) and teks.split("@")[0] in ("/start", "/scan", "/sinyal"):
-            minta = True
+        if str(m.get("chat", {}).get("id")) != str(chat):
+            continue
+        cmd = teks.split()[0].split("@")[0] if teks else ""
+        if cmd in ("/start", "/scan", "/sinyal"):
+            minta.add("scan")
+        elif cmd in ("/rangkuman", "/rekap", "/hasil"):
+            minta.add("rangkuman")
     return minta
+
+
+def riwayat_terkirim():
+    """Semua (simbol|tf, waktu bar) sinyal yang pernah terkirim, dibaca dari riwayat git state.json."""
+    import subprocess
+    folder = os.path.dirname(os.path.abspath(__file__))
+    versi = []
+    try:
+        hs = subprocess.run(["git", "log", "--format=%H", "--", "state.json"], cwd=folder,
+                            capture_output=True, text=True, timeout=30).stdout.split()
+        for h in hs:
+            out = subprocess.run(["git", "show", f"{h}:state.json"], cwd=folder,
+                                 capture_output=True, text=True, timeout=30).stdout
+            versi.append(out)
+    except Exception as e:
+        print("git log gagal:", e)
+    try:
+        versi.append(open(STATE_FILE).read())
+    except Exception:
+        pass
+    hasil = set()
+    for v in versi:
+        try:
+            d = json.loads(v)
+        except Exception:
+            continue
+        for k, t in d.items():
+            if "|" in k and isinstance(t, int):
+                hasil.add((k, t))
+    return sorted(hasil, key=lambda x: x[1])
+
+
+def nilai_hasil(c, s, horizon=16):
+    """Cek apa yang kena duluan setelah sinyal: TP, SL, kedaluwarsa, atau masih berjalan."""
+    arah = 1 if s["side"] == "BUY" else -1
+    risk = abs(s["entry"] - s["sl"])
+    akhir = min(s["i"] + horizon, len(c) - 1)
+    for k in range(s["i"] + 1, akhir + 1):
+        if (c[k][3] <= s["sl"]) if arah == 1 else (c[k][2] >= s["sl"]):
+            return "SL", -1.0
+        if (c[k][2] >= s["tp1"]) if arah == 1 else (c[k][3] <= s["tp1"]):
+            return "TP", (s["tp1"] - s["entry"]) * arah / risk
+    r = (c[akhir][4] - s["entry"]) * arah / risk
+    return ("KEDALUWARSA" if s["i"] + horizon <= len(c) - 1 else "BERJALAN"), r
+
+
+def kirim_rangkuman(hari=7):
+    global TF_DETIK_SIG, TF_DETIK_HTF
+    batas = time.time() - hari * 86400
+    daftar = [(k, t) for k, t in riwayat_terkirim() if t >= batas]
+    if not daftar:
+        kirim(f"📒 Rangkuman {hari} hari: belum ada sinyal otomatis yang terkirim.")
+        return
+    nama_dari = {sym: (nama, src) for nama, (src, sym) in ASET.items()}
+    cache, baris = {}, []
+    hit = {"TP": 0, "SL": 0, "KEDALUWARSA": 0, "BERJALAN": 0}
+    total_r = 0.0
+    for key, t in daftar:
+        sym, tf = key.split("|")
+        if sym not in nama_dari:
+            continue
+        nama, src = nama_dari[sym]
+        try:
+            if (sym, tf) not in cache:
+                raw = ambil(src, sym, tf)
+                c = tutup_saja(raw, tf)
+                if tf == "15m":
+                    htf_c = tutup_saja(ambil(src, sym, "1h"), "1h")
+                else:
+                    htf_c = tutup_saja(resample(c, TF_DETIK["4h"]), "4h")
+                TF_DETIK_SIG, TF_DETIK_HTF = TF_DETIK[tf], TF_DETIK[HTF[tf]]
+                semua = {x["t"]: x for x in cari_sinyal(c, htf_c, profil(sym, tf), semua=True)}
+                cache[(sym, tf)] = (c, semua, selisih_futures(sym, raw))
+            c, semua, off = cache[(sym, tf)]
+        except Exception as e:
+            baris.append(f"⚠️ {nama} {tf}: gagal ambil data ({e})"); continue
+        jam = time.strftime("%d/%m %H:%M", time.gmtime(t + TF_DETIK[tf] + 7 * 3600))
+        s = semua.get(t)
+        if not s:
+            baris.append(f"❔ {jam} {nama} {tf}: data candle sudah tidak tersedia"); continue
+        status, r = nilai_hasil(c, s)
+        hit[status] += 1
+        if status in ("TP", "SL", "KEDALUWARSA"):
+            total_r += r
+        ikon = {"TP": "✅", "SL": "❌", "KEDALUWARSA": "⏱", "BERJALAN": "⏳"}[status]
+        ket = {"TP": "kena TP", "SL": "kena SL", "KEDALUWARSA": "4 jam tanpa TP/SL", "BERJALAN": "masih berjalan"}[status]
+        entry = fmt(s["entry"] - (off or 0))
+        baris.append(f"{ikon} {jam} {nama} {tf} {s['side']} @ {entry}: {ket} ({r:+.2f}R)")
+    selesai = hit["TP"] + hit["SL"]
+    wr = f"{hit['TP'] / selesai * 100:.0f}%" if selesai else "-"
+    kepala = (f"📒 Rangkuman sinyal {hari} hari terakhir\n"
+              f"✅ Berhasil (TP): {hit['TP']}   ❌ Gagal (SL): {hit['SL']}\n"
+              f"⏱ Kedaluwarsa: {hit['KEDALUWARSA']}   ⏳ Berjalan: {hit['BERJALAN']}\n"
+              f"Winrate (TP vs SL): {wr} | Total: {total_r:+.2f}R\n")
+    isi = "\n".join(baris[-35:])
+    kirim(kepala + "\n" + isi + "\n\nR = kelipatan risiko (jarak entry ke SL). Harga XAU ≈ spot. Bukan saran keuangan.")
 
 
 def scan_sekarang():
@@ -529,6 +630,9 @@ def scan_sekarang():
 
 def main():
     global TF_DETIK_SIG, TF_DETIK_HTF
+    if "--rangkuman" in sys.argv:
+        kirim_rangkuman()
+        return
     if "--scan" in sys.argv:
         scan_sekarang()
         return
@@ -579,8 +683,11 @@ def main():
         state = {}
     berubah, error = False, []
     off_lama = state.get("tg_offset", 0)
-    if ada_perintah_scan(state):
+    perintah = ada_perintah_scan(state)
+    if "scan" in perintah:
         scan_sekarang()
+    if "rangkuman" in perintah:
+        kirim_rangkuman()
     if state.get("tg_offset", 0) != off_lama:
         berubah = True
     for nama, (src, sym) in ASET.items():
