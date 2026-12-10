@@ -374,9 +374,46 @@ def cek_validitas(state, sym, tf, c, semua_t, nama):
             kirim(f"🗑 Sinyal {nama} {tf} ({jam} WIB) dibatalkan & dihapus: {alasan}. "
                   f"Kalau sudah terlanjur entry, kelola manual dari chart broker.")
             state.setdefault("batal", []).append(f"{sym}|{tf}|{t}")
+            for e in state.get("ea", []):
+                if e["id"] == f"{nama}{tf}{t}":
+                    e["status"] = "BATAL"   # EA akan menutup posisinya
             print("Sinyal dihapus:", kunci, alasan)
         del pesan_ids[kunci]; berubah = True
     return berubah
+
+
+EA_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sinyal_ea.txt")
+EA_HORIZON_BAR = 16      # sama dengan batas /rangkuman: 16 candle (15m = 4 jam, 1h = 16 jam)
+EA_ASET = {"XAUUSD"}     # aset yang diterbitkan untuk EA MT5
+
+
+def catat_ea(state, nama, tf, s, off):
+    """Simpan sinyal untuk EA MT5 (harga spot). XAU tanpa konversi spot tidak diterbitkan."""
+    if nama not in EA_ASET or (nama == "XAUUSD" and off is None):
+        return
+    sp = ke_spot(s, off)
+    t_tutup = s["t"] + TF_DETIK[tf]
+    state.setdefault("ea", []).append(dict(
+        id=f"{nama}{tf}{s['t']}", nama=nama, tf=tf, side=s["side"],
+        entry=round(sp["entry"], 2), tp=round(sp["tp1"], 2), sl=round(sp["sl"], 2),
+        t_tutup=t_tutup, kedaluwarsa=t_tutup + EA_HORIZON_BAR * TF_DETIK[tf], status="AKTIF"))
+
+
+def tulis_file_ea(state):
+    """sinyal_ea.txt: satu sinyal per baris, dipisah ';' supaya mudah dibaca EA MQL5. Simpan 48 jam terakhir."""
+    batas = time.time() - 48 * 3600
+    state["ea"] = [e for e in state.get("ea", []) if e["t_tutup"] >= batas]
+    baris = ["# id;nama;tf;side;entry;tp;sl;t_tutup_utc;kedaluwarsa_utc;status"]
+    for e in state["ea"]:
+        baris.append(";".join(str(e[k]) for k in ("id", "nama", "tf", "side", "entry", "tp", "sl",
+                                                   "t_tutup", "kedaluwarsa", "status")))
+    isi = "\n".join(baris) + "\n"
+    try:
+        if open(EA_FILE).read() == isi:
+            return
+    except Exception:
+        pass
+    open(EA_FILE, "w").write(isi)
 
 
 def status_terkini(c, htf_c, tf, off=None):
@@ -787,9 +824,11 @@ def main():
                     mid = kirim(pesan(nama, tf, s, None if off == "belum" else off, pf))
                     if mid:
                         state.setdefault("pesan", {})[f"{key}|{s['t']}"] = [mid, int(time.time())]
+                    catat_ea(state, nama, tf, s, None if off == "belum" else off)
                     print("Terkirim:", key, s["side"])
             except Exception as e:  # satu aset gagal tidak menghentikan yang lain
                 error.append(f"{nama} {tf}: {e}")
+    tulis_file_ea(state)   # selalu ada file untuk EA (juga memangkas entri > 48 jam)
     if berubah:
         json.dump(state, open(STATE_FILE, "w"), indent=1, sort_keys=True)
     for e in error:
