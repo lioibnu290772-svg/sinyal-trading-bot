@@ -9,14 +9,14 @@ on:
       mode:
         description: "Mode"
         type: choice
-        options: [ringkasan, scan, sinyal, backtest, tes]
+        options: [ringkasan, scan, rangkuman, sinyal, backtest, tes]
         default: ringkasan
 
 permissions:
   contents: write
 
 concurrency:
-  group: sinyal-${{ inputs.mode == 'scan' && 'scan' || 'utama' }}
+  group: sinyal-${{ (inputs.mode == 'scan' || inputs.mode == 'rangkuman') && inputs.mode || 'utama' }}
   cancel-in-progress: false
 
 jobs:
@@ -25,6 +25,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # riwayat git dipakai untuk /rangkuman
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -39,6 +41,8 @@ jobs:
             python sinyal.py --tes
           elif [ "$MODE" = "scan" ]; then
             python sinyal.py --scan
+          elif [ "$MODE" = "rangkuman" ]; then
+            python sinyal.py --rangkuman
           elif [ "$MODE" = "backtest" ]; then
             python sinyal.py --backtest
           elif [ "$MODE" = "ringkasan" ] || [ "$JADWAL" = "3 0,12 * * *" ]; then
