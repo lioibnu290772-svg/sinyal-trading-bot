@@ -722,6 +722,8 @@ def main():
                     TF_DETIK_SIG, TF_DETIK_HTF = TF_DETIK[tf], TF_DETIK[HTF[tf]]
                     pf = profil(sym, tf)
                     for s in cari_sinyal(c, hc, pf):
+                        if time.time() - (s["t"] + TF_DETIK[tf]) > BATAS_TELAT:
+                            continue   # candle sudah lama tutup -> entry basi, jangan kirim
                         baris.append(f"  ⚡ Ada sinyal {s['side']} {tf} (detail di pesan berikutnya)")
                         sinyal_aktif.append(pesan(nama, tf, s, off, pf))
             except Exception as e:
