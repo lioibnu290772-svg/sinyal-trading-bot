@@ -81,9 +81,12 @@ def candles_yahoo(sym, tf):
         raise RuntimeError("Yahoo gagal")
     r = d["chart"]["result"][0]
     q = r["indicators"]["quote"][0]
+    step = TF_DETIK[tf]
     out = []
     for t, o, h, l, c in zip(r["timestamp"], q["open"], q["high"], q["low"], q["close"]):
         if None in (o, h, l, c):
+            continue
+        if int(t) % step:      # buang "tick" terakhir Yahoo yang jamnya tidak pas (bukan candle)
             continue
         out.append((int(t), float(o), float(h), float(l), float(c)))
     return out
@@ -359,7 +362,7 @@ def backtest(nama, src, sym, tf="15m", horizon=16, biaya=0.4):
     d = http_json(f"https://query2.finance.yahoo.com/v8/finance/chart/{sym}?range=60d&interval=15m")
     r = d["chart"]["result"][0]; q = r["indicators"]["quote"][0]
     c = [(int(t), float(o), float(h), float(l), float(x)) for t, o, h, l, x in
-         zip(r["timestamp"], q["open"], q["high"], q["low"], q["close"]) if None not in (o, h, l, x)]
+         zip(r["timestamp"], q["open"], q["high"], q["low"], q["close"]) if None not in (o, h, l, x) and int(t) % 900 == 0]
     c = tutup_saja(c, "15m")
     if tf == "1h":
         c = resample(c, 3600)
@@ -568,7 +571,7 @@ def kirim_rangkuman(hari=7):
         jam = time.strftime("%d/%m %H:%M", time.gmtime(t + TF_DETIK[tf] + 7 * 3600))
         s = semua.get(t)
         if not s:
-            baris.append(f"❔ {jam} {nama} {tf}: data candle sudah tidak tersedia"); continue
+            baris.append(f"❔ {jam} {nama} {tf}: tidak bisa dicek ulang (candle sudah direvisi/sinyal dari data tidak valid)"); continue
         status, r = nilai_hasil(c, s)
         hit[status] += 1
         if status in ("TP", "SL", "KEDALUWARSA"):
