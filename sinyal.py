@@ -321,11 +321,14 @@ def pesan(nama, tf, s, off=None, pf=None):
             f"Sinyal bantu, bukan saran keuangan.")
 
 
-def kirim(text):
+def kirim(text, balas_ke=None):
     token = os.environ.get("TELEGRAM_TOKEN"); chat = os.environ.get("TELEGRAM_CHAT_ID")
     if not token or not chat:
-        print("[DRY RUN]\n" + text + "\n"); return
-    data = json.dumps({"chat_id": chat, "text": text}).encode()
+        print("[DRY RUN]" + (f" (balas ke pesan {balas_ke})" if balas_ke else "") + "\n" + text + "\n"); return
+    isi = {"chat_id": chat, "text": text}
+    if balas_ke:   # tampil sebagai balasan (kutipan) atas pesan sinyal aslinya
+        isi["reply_parameters"] = {"message_id": balas_ke, "allow_sending_without_reply": True}
+    data = json.dumps(isi).encode()
     req = urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage", data=data,
                                  headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=30) as r:
@@ -352,7 +355,7 @@ def hapus_pesan(message_id):
 
 
 def cek_validitas(state, sym, tf, c, semua_t, nama):
-    """Sinyal terkirim (< BATAS_CEK_ULANG) yang candle/polanya tidak ada lagi di data -> hapus dari chat."""
+    """Sinyal terkirim (< BATAS_CEK_ULANG) yang candle/polanya tidak ada lagi di data -> kirim peringatan ABORT."""
     berubah = False
     pesan_ids = state.setdefault("pesan", {})
     for kunci, (mid, dikirim) in list(pesan_ids.items()):
@@ -369,15 +372,21 @@ def cek_validitas(state, sym, tf, c, semua_t, nama):
         if not ada_candle and c and t > c[-1][0]:
             continue   # data belum sampai (jarang) -> cek lagi nanti
         alasan = "jam candle tidak valid" if t % TF_DETIK[tf] else "pola sinyal hilang setelah data candle diperbarui"
-        if hapus_pesan(mid):
-            jam = time.strftime("%d %b %H:%M", time.gmtime(t + TF_DETIK[tf] + 7 * 3600))
-            kirim(f"🗑 Sinyal {nama} {tf} ({jam} WIB) dibatalkan & dihapus: {alasan}. "
-                  f"Kalau sudah terlanjur entry, kelola manual dari chart broker.")
-            state.setdefault("batal", []).append(f"{sym}|{tf}|{t}")
-            for e in state.get("ea", []):
-                if e["id"] == f"{nama}{tf}{t}":
-                    e["status"] = "BATAL"   # EA akan menutup posisinya
-            print("Sinyal dihapus:", kunci, alasan)
+        # Pesan sinyal asli TIDAK dihapus (tetap jadi catatan); kirim peringatan ABORT sebagai balasannya.
+        jam = time.strftime("%d %b %H:%M", time.gmtime(t + TF_DETIK[tf] + 7 * 3600))
+        try:
+            kirim(f"⚠️ SINYAL ABORT — {nama} {tf} ({jam} WIB)\n\n"
+                  f"Alasan: {alasan}.\n"
+                  f"Abaikan sinyal yang dibalas ini. Kalau sudah terlanjur entry, kelola manual dari chart broker.\n"
+                  f"Sinyal ini tidak dihitung di /rekap.", balas_ke=mid)
+        except Exception as e:
+            print("Kirim peringatan abort gagal:", e)
+            continue   # coba lagi di putaran berikutnya
+        state.setdefault("batal", []).append(f"{sym}|{tf}|{t}")
+        for e in state.get("ea", []):
+            if e["id"] == f"{nama}{tf}{t}":
+                e["status"] = "BATAL"   # EA akan menutup posisinya
+        print("Sinyal di-abort:", kunci, alasan)
         del pesan_ids[kunci]; berubah = True
     return berubah
 
