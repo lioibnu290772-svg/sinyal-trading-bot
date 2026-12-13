@@ -12,20 +12,7 @@
   "BTC-USD|15m|1797001200",
   "ETH-USD|15m|1797001200"
  ],
- "ea": [
-  {
-   "entry": 3690.64,
-   "id": "XAUUSD15m1797002100",
-   "kedaluwarsa": 1797017400,
-   "nama": "XAUUSD",
-   "side": "BUY",
-   "sl": 3666.07,
-   "status": "AKTIF",
-   "t_tutup": 1797003000,
-   "tf": "15m",
-   "tp": 3714.46
-  }
- ],
+ "ea": [],
  "pesan": {},
- "tg_offset": 632564768
+ "tg_offset": 632564769
 }
