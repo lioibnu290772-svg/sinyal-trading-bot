@@ -1,7 +1,7 @@
 {
  "BTC-USD|15m": 1797001200,
  "ETH-USD|15m": 1797001200,
- "ETH-USD|1h": 1796832000,
+ "ETH-USD|1h": 1797148800,
  "GC=F|15m": 1797002100,
  "GC=F|1h": 1796947200,
  "SOL-USD|15m": 1797002100,
@@ -13,90 +13,6 @@
   "ETH-USD|15m|1797001200"
  ],
  "ea": [
-  {
-   "entry": 3770.39,
-   "id": "XAUUSD15m1796890500",
-   "kedaluwarsa": 1796905800,
-   "nama": "XAUUSD",
-   "side": "BUY",
-   "sl": 3747.27,
-   "status": "AKTIF",
-   "t_tutup": 1796891400,
-   "tf": "15m",
-   "tp": 3787.92
-  },
-  {
-   "entry": 3781.61,
-   "id": "XAUUSD15m1796902200",
-   "kedaluwarsa": 1796917500,
-   "nama": "XAUUSD",
-   "side": "SELL",
-   "sl": 3801.45,
-   "status": "BATAL",
-   "t_tutup": 1796903100,
-   "tf": "15m",
-   "tp": 3769.65
-  },
-  {
-   "entry": 3784.97,
-   "id": "XAUUSD15m1796909400",
-   "kedaluwarsa": 1796924700,
-   "nama": "XAUUSD",
-   "side": "SELL",
-   "sl": 3816.0,
-   "status": "AKTIF",
-   "t_tutup": 1796910300,
-   "tf": "15m",
-   "tp": 3778.57
-  },
-  {
-   "entry": 3750.82,
-   "id": "XAUUSD15m1796918400",
-   "kedaluwarsa": 1796933700,
-   "nama": "XAUUSD",
-   "side": "BUY",
-   "sl": 3713.99,
-   "status": "AKTIF",
-   "t_tutup": 1796919300,
-   "tf": "15m",
-   "tp": 3774.58
-  },
-  {
-   "entry": 3730.67,
-   "id": "XAUUSD15m1796923800",
-   "kedaluwarsa": 1796939100,
-   "nama": "XAUUSD",
-   "side": "BUY",
-   "sl": 3696.41,
-   "status": "AKTIF",
-   "t_tutup": 1796924700,
-   "tf": "15m",
-   "tp": 3760.84
-  },
-  {
-   "entry": 3710.14,
-   "id": "XAUUSD15m1796929200",
-   "kedaluwarsa": 1796944500,
-   "nama": "XAUUSD",
-   "side": "BUY",
-   "sl": 3680.08,
-   "status": "AKTIF",
-   "t_tutup": 1796930100,
-   "tf": "15m",
-   "tp": 3739.82
-  },
-  {
-   "entry": 3672.53,
-   "id": "XAUUSD1h1796947200",
-   "kedaluwarsa": 1797008400,
-   "nama": "XAUUSD",
-   "side": "BUY",
-   "sl": 3634.73,
-   "status": "AKTIF",
-   "t_tutup": 1796950800,
-   "tf": "1h",
-   "tp": 3745.94
-  },
   {
    "entry": 3690.64,
    "id": "XAUUSD15m1797002100",
@@ -110,6 +26,11 @@
    "tp": 3714.46
   }
  ],
- "pesan": {},
+ "pesan": {
+  "ETH-USD|1h|1797148800": [
+   78,
+   1797152473
+  ]
+ },
  "tg_offset": 632564768
 }
