@@ -59,7 +59,9 @@ def profil(sym, tf):
 CEK_BAR_TERAKHIR = 2               # cek 2 bar tertutup terakhir (jaga2 jadwal telat)
 BATAS_TELAT = 30 * 60              # sinyal otomatis hanya dikirim maks 30 menit setelah candle tutup
 MAKS_KEJAR = 0.40                  # jangan kirim kalau harga live sudah bergerak >40% dari entry ke TP
-BATAS_CEK_ULANG = 3 * 3600         # sinyal terkirim dicek ulang validitasnya selama 3 jam
+BATAS_CEK_ULANG = 45 * 60          # sinyal terkirim dicek ulang validitasnya selama 45 menit
+MISS_ABORT = 2                     # abort hanya kalau pola hilang di 2 pengecekan berturut-turut
+JEDA_LENGKAP = 180                 # candle dianggap lengkap 3 menit setelah data Yahoo melewati jam tutupnya
 STATE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "state.json")
 UA = "Mozilla/5.0 (sinyal-bot; +github actions)"
 TF_DETIK = {"15m": 900, "1h": 3600, "4h": 14400}
@@ -102,7 +104,7 @@ def candles_yahoo(sym, tf):
             continue
         if int(t) % step:      # buang "tick" terakhir Yahoo yang jamnya tidak pas (bukan candle)
             continue
-        if int(t) + step > data_sampai:   # candle belum lengkap (data masih terlambat)
+        if int(t) + step + JEDA_LENGKAP > data_sampai:   # candle belum lengkap / masih bisa direvisi Yahoo
             continue
         out.append((int(t), float(o), float(h), float(l), float(c)))
     return out
@@ -381,7 +383,8 @@ def analisa_pasar(state=None):
         baris.append(f"• Indeks dolar (DXY) {dxy:.2f} ({d_dxy / (dxy - d_dxy) * 100:+.2f}%): "
                      + ("dolar menguat, biasanya MENEKAN emas" if d_dxy > 0 else "dolar melemah, biasanya MENDUKUNG emas"))
         baris.append(f"• Yield obligasi AS 10 th {tnx:.2f}% ({d_tnx * 100:+.0f} bps): "
-                     + ("yield naik, biasanya MENEKAN emas" if d_tnx > 0 else "yield turun, biasanya MENDUKUNG emas"))
+                     + ("yield hampir tidak berubah, pengaruhnya netral" if abs(d_tnx) < 0.005 else
+                        "yield naik, biasanya MENEKAN emas" if d_tnx > 0 else "yield turun, biasanya MENDUKUNG emas"))
     except Exception as e:
         print("DXY/yield gagal:", e)
     now = time.time()
@@ -711,29 +714,71 @@ def hapus_pesan(message_id):
         return False
 
 
-def cek_validitas(state, sym, tf, c, semua_t, nama):
-    """Sinyal terkirim (< BATAS_CEK_ULANG) yang candle/polanya tidak ada lagi di data -> kirim peringatan ABORT."""
+def diagnosa_bar(c, htf_c, pf, t):
+    """Syarat mana yang gagal pada candle t (untuk penjelasan ABORT)."""
+    idx = next((k for k, x in enumerate(c) if x[0] == t), None)
+    if idx is None:
+        return "candle sinyal tidak ada lagi di data Yahoo"
+    h = [x[2] for x in c]; l = [x[3] for x in c]; cl = [x[4] for x in c]; o = [x[1] for x in c]
+    basis = sma(cl, BB_LEN); sd = stdev(cl, BB_LEN)
+    up = [None if b is None else b + pf["bb"] * v for b, v in zip(basis, sd)]
+    lo = [None if b is None else b - pf["bb"] * v for b, v in zip(basis, sd)]
+    r = rsi(cl, pf["rsi_len"]); ax = adx(h, l, cl, ADX_LEN)[idx]
+    rs3 = [v for v in r[idx - 2:idx + 1] if v is not None]
+    i = idx
+    gagal = []
+    if l[i] < lo[i] or cl[i - 1] < lo[i - 1] or cl[i] < lo[i]:   # calon BUY
+        if not ((l[i] < lo[i] or cl[i - 1] < lo[i - 1]) and cl[i] > lo[i]):
+            gagal.append("close candle tidak lagi kembali ke atas band bawah")
+        if min(rs3) >= pf["os"]:
+            gagal.append(f"RSI({pf['rsi_len']}) terendah jadi {min(rs3):.0f} (perlu < {pf['os']})")
+    elif h[i] > up[i] or cl[i - 1] > up[i - 1] or cl[i] > up[i]:  # calon SELL
+        if not ((h[i] > up[i] or cl[i - 1] > up[i - 1]) and cl[i] < up[i]):
+            gagal.append("close candle tidak lagi kembali ke bawah band atas")
+        if max(rs3) <= 100 - pf["os"]:
+            gagal.append(f"RSI({pf['rsi_len']}) tertinggi jadi {max(rs3):.0f} (perlu > {100 - pf['os']})")
+    else:
+        gagal.append("harga candle tidak lagi menyentuh Bollinger Band")
+    if ax >= pf["adx"]:
+        gagal.append(f"ADX jadi {ax:.0f} (batas < {pf['adx']})")
+    if not gagal:
+        gagal.append("TP jadi terlalu dekat dengan entry")
+    return "; ".join(gagal) + f" [candle O {o[i]:.2f} H {h[i]:.2f} L {l[i]:.2f} C {cl[i]:.2f}]"
+
+
+def cek_validitas(state, sym, tf, c, semua_t, nama, htf_c=None, pf=None):
+    """Sinyal yang baru terkirim (< BATAS_CEK_ULANG) dicek ulang. Kalau polanya hilang di MISS_ABORT
+    pengecekan berturut-turut (bukan cuma sekali karena data Yahoo sempat beda) -> kirim peringatan ABORT."""
     berubah = False
     pesan_ids = state.setdefault("pesan", {})
-    for kunci, (mid, dikirim) in list(pesan_ids.items()):
+    miss = state.setdefault("miss", {})
+    for kunci, v in list(pesan_ids.items()):
+        mid, dikirim = v[0], v[1]
         k_sym, k_tf, t = kunci.split("|")
         if (k_sym, k_tf) != (sym, tf):
             continue
         if time.time() - dikirim > BATAS_CEK_ULANG:
-            del pesan_ids[kunci]; berubah = True   # sudah lewat masa cek -> berhenti melacak
+            del pesan_ids[kunci]; miss.pop(kunci, None); berubah = True   # lewat masa cek -> sinyal tetap berlaku
             continue
         t = int(t)
         ada_candle = any(x[0] == t for x in c)
         if t % TF_DETIK[tf] == 0 and ada_candle and t in semua_t:
+            if miss.pop(kunci, None) is not None:
+                berubah = True
             continue   # masih valid
         if not ada_candle and c and t > c[-1][0]:
             continue   # data belum sampai (jarang) -> cek lagi nanti
-        alasan = "jam candle tidak valid" if t % TF_DETIK[tf] else "pola sinyal hilang setelah data candle diperbarui"
+        detail = "jam candle tidak valid" if t % TF_DETIK[tf] else (
+            diagnosa_bar(c, htf_c, pf, t) if pf else "pola sinyal hilang setelah data candle diperbarui")
+        miss[kunci] = miss.get(kunci, 0) + 1; berubah = True
+        print(f"Pola hilang ({miss[kunci]}/{MISS_ABORT}):", kunci, detail)
+        if miss[kunci] < MISS_ABORT:
+            continue   # tunggu satu putaran lagi; sering cuma beda data sesaat
         # Pesan sinyal asli TIDAK dihapus (tetap jadi catatan); kirim peringatan ABORT sebagai balasannya.
         jam = time.strftime("%d %b %H:%M", time.gmtime(t + TF_DETIK[tf] + 7 * 3600))
         try:
             kirim(f"⚠️ SINYAL ABORT — {nama} {tf} ({jam} WIB)\n\n"
-                  f"Alasan: {alasan}.\n"
+                  f"Alasan: data candle sinyal direvisi oleh sumber data, sehingga syaratnya tidak terpenuhi lagi: {detail.split(' [')[0]}.\n"
                   f"Abaikan sinyal yang dibalas ini. Kalau sudah terlanjur entry, kelola manual dari chart broker.\n"
                   f"Sinyal ini tidak dihitung di /rekap.", balas_ke=mid)
         except Exception as e:
@@ -743,8 +788,8 @@ def cek_validitas(state, sym, tf, c, semua_t, nama):
         for e in state.get("ea", []):
             if e["id"] == f"{nama}{tf}{t}":
                 e["status"] = "BATAL"   # EA akan menutup posisinya
-        print("Sinyal di-abort:", kunci, alasan)
-        del pesan_ids[kunci]; berubah = True
+        print("Sinyal di-abort:", kunci, detail)
+        del pesan_ids[kunci]; miss.pop(kunci, None); berubah = True
     return berubah
 
 
@@ -1012,9 +1057,10 @@ def kirim_rangkuman(hari=7):
     global TF_DETIK_SIG, TF_DETIK_HTF
     batas = time.time() - hari * 86400
     try:
-        batal = set(json.load(open(STATE_FILE)).get("batal", []))
+        _st = json.load(open(STATE_FILE))
+        batal, detail = set(_st.get("batal", [])), _st.get("detail", {})
     except Exception:
-        batal = set()
+        batal, detail = set(), {}
     daftar = [(k, t) for k, t in riwayat_terkirim() if t >= batas and f"{k}|{t}" not in batal
               and k.split("|")[1] in TF_DETIK and t % TF_DETIK[k.split("|")[1]] == 0]
     if not daftar:
@@ -1046,6 +1092,11 @@ def kirim_rangkuman(hari=7):
             baris.append(f"⚠️ {nama} {tf}: gagal ambil data ({e})"); continue
         jam = time.strftime("%d/%m %H:%M", time.gmtime(t + TF_DETIK[tf] + 7 * 3600))
         s = semua.get(t)
+        simpan = detail.get(f"{key}|{t}")
+        if simpan:   # pakai level yang benar-benar dikirim (tidak tergantung hitung ulang pola)
+            idx = next((k for k, x in enumerate(c) if x[0] == t), None)
+            if idx is not None:
+                s = dict(simpan, i=idx, t=t)
         if not s:
             baris.append(f"❔ {jam} {nama} {tf}: tidak bisa dicek ulang (aturan sinyal sudah diganti / data tidak valid)"); continue
         status, r = nilai_hasil(c, s)
@@ -1219,7 +1270,7 @@ def main():
                 pf = profil(sym, tf)
                 if any(k.startswith(f"{sym}|{tf}|") for k in state.get("pesan", {})):
                     semua_t = {x["t"] for x in cari_sinyal(c, htf_c, pf, semua=True)}
-                    if cek_validitas(state, sym, tf, c, semua_t, nama):
+                    if cek_validitas(state, sym, tf, c, semua_t, nama, htf_c, pf):
                         berubah = True
                 for s in cari_sinyal(c, htf_c, pf):
                     key = f"{sym}|{tf}"
@@ -1265,6 +1316,9 @@ def main():
                         s["live"] = live
                     state[key] = s["t"]
                     state.setdefault("riwayat", []).append(f"{key}|{s['t']}")
+                    state.setdefault("detail", {})[f"{key}|{s['t']}"] = {
+                        k: (round(s[k], 3) if isinstance(s[k], float) else s[k])
+                        for k in ("side", "entry", "sl", "tp1", "tp2", "kelas")}
                     mid = kirim(pesan(nama, tf, s, off_ok, pf))
                     if mid:
                         state.setdefault("pesan", {})[f"{key}|{s['t']}"] = [mid, int(time.time())]
@@ -1278,6 +1332,7 @@ def main():
         berubah = True
     batas_riwayat = time.time() - 30 * 86400
     state["riwayat"] = [x for x in state.get("riwayat", []) if int(x.split("|")[2]) >= batas_riwayat]
+    state["detail"] = {k: v for k, v in state.get("detail", {}).items() if int(k.split("|")[2]) >= batas_riwayat}
     if berubah:
         json.dump(state, open(STATE_FILE, "w"), indent=1, sort_keys=True)
     for e in error:
