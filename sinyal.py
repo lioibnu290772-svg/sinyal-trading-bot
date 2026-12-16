@@ -12,25 +12,23 @@ Hanya sinyal bantu, BUKAN saran keuangan.
 
 Env: TELEGRAM_TOKEN, TELEGRAM_CHAT_ID (dari GitHub Secrets).
 """
+import datetime
 import json
 import math
 import os
 import sys
 import time
+import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
 
 # ---------------- Pengaturan ----------------
 ASET = {
-    # nama tampil : (sumber, simbol)
+    # nama tampil : (sumber, simbol)   -- fokus XAUUSD saja (kripto dimatikan 16 Des 2026)
     "XAUUSD": ("yahoo", "GC=F"),   # pola dari futures, level dikonversi ke spot
-    "BTCUSD": ("coinbase", "BTC-USD"),
-    "ETHUSD": ("coinbase", "ETH-USD"),
-    "SOLUSD": ("coinbase", "SOL-USD"),
 }
 TIMEFRAME = ["15m", "1h"]          # timeframe sinyal
-# Timeframe yang dikirim otomatis per aset (default: TIMEFRAME). Riset 16 Des 2026 (45 hari Coinbase):
-# ETH & SOL 15m tidak punya keunggulan (hasil ~impas / negatif setelah biaya) -> hanya 1h.
-TF_ASET = {"ETHUSD": ["1h"], "SOLUSD": ["1h"]}
+TF_ASET = {}                        # timeframe per aset (default: TIMEFRAME)
 
 
 def tf_aset(nama):
@@ -53,10 +51,6 @@ PROFIL = {
     # Tren 1 jam = kemiringan EMA50 pada chart 1 jam (5 candle terakhir).
     ("GC=F", "15m"): dict(bb=1.8, rsi_len=7, os=30, adx=30, htf=False, mode="wick", sl=2.0, cd=2,
                           kelas=True, nama="XAU 15m"),
-    # BTC 15m - riset 45 hari Coinbase: hanya sinyal searah tren 1 jam + candle konfirmasi yang untung
-    # (~1/hari, WR 70%, +0.36R/trade). Sinyal kualitas B tidak dikirim.
-    ("BTC-USD", "15m"): dict(bb=1.8, rsi_len=7, os=30, adx=25, htf=False, mode="wick", sl=2.0, cd=2,
-                             kelas=True, hanya_a=True, warna=True, nama="BTC 15m"),
 }
 
 
@@ -219,6 +213,225 @@ def harga_live(nama, sym):
     except Exception as e:
         print("Harga live gagal:", nama, e)
         return None
+
+
+# ---------------- Berita & analisa pasar ----------------
+KALENDER_URL = "https://nfs.faireconomy.media/ff_calendar_thisweek.json"   # kalender ForexFactory (gratis)
+JEDA_BERITA = 30 * 60      # tidak kirim sinyal baru 30 menit sebelum s/d 30 menit sesudah berita USD berdampak tinggi
+KALENDER = []              # [(epoch, judul, forecast, previous)] - diisi kalender_usd()
+
+
+def kalender_usd(state=None):
+    """Berita USD berdampak tinggi minggu ini (NFP, CPI, FOMC, Retail Sales, dll). Cache 3 jam di state."""
+    cache = (state or {}).get("kalender") or {}
+    if cache and time.time() - cache.get("t", 0) < 3 * 3600:
+        ev = cache.get("ev", [])
+    else:
+        try:
+            d = http_json(KALENDER_URL, tries=2)
+            ev = []
+            for x in d:
+                if x.get("country") != "USD" or x.get("impact") != "High":
+                    continue
+                try:
+                    t = int(datetime.datetime.fromisoformat(x["date"]).timestamp())
+                except Exception:
+                    continue
+                ev.append([t, x.get("title", ""), x.get("forecast", ""), x.get("previous", "")])
+            ev.sort()
+            if state is not None:
+                state["kalender"] = {"t": int(time.time()), "ev": ev}
+        except Exception as e:
+            print("Kalender berita gagal:", e)
+            ev = cache.get("ev", [])
+    KALENDER[:] = [tuple(x) for x in ev]
+    return KALENDER
+
+
+def jam_wib(t, fmt_="%a %d %b %H:%M"):
+    hari = {"Mon": "Sen", "Tue": "Sel", "Wed": "Rab", "Thu": "Kam", "Fri": "Jum", "Sat": "Sab", "Sun": "Min"}
+    s = time.strftime(fmt_, time.gmtime(t + 7 * 3600))
+    for en, idn in hari.items():
+        s = s.replace(en, idn)
+    return s
+
+
+def berita_diblok(now=None):
+    """Berita berdampak tinggi yang sedang dalam jendela larangan (atau None)."""
+    now = now or time.time()
+    for t, judul, f, p in KALENDER:
+        if t - JEDA_BERITA <= now <= t + JEDA_BERITA:
+            return (t, judul, f, p)
+    return None
+
+
+def berita_mendatang(jam=3, now=None):
+    now = now or time.time()
+    return [e for e in KALENDER if now <= e[0] <= now + jam * 3600]
+
+
+def peringatan_berita(now=None):
+    """Satu baris peringatan untuk pesan sinyal kalau ada berita besar dalam 3 jam."""
+    now = now or time.time()
+    ev = berita_mendatang(3, now)
+    if not ev:
+        return ""
+    t, judul = ev[0][0], ev[0][1]
+    menit = int((t - now) / 60)
+    return (f"\n⚠️ Berita USD berdampak tinggi: {judul} pukul {jam_wib(t, '%H:%M')} WIB "
+            f"(±{menit // 60} jam {menit % 60} menit lagi). Harga bisa melonjak; pastikan SL terpasang "
+            f"dan pertimbangkan tutup posisi sebelum rilis.")
+
+
+def berita_emas(n=5):
+    """Judul berita emas 24 jam terakhir (Google News, Bahasa Indonesia; cadangan Bahasa Inggris)."""
+    sumber = [
+        "https://news.google.com/rss/search?q=" + urllib.parse.quote("harga emas dunia when:1d") + "&hl=id&gl=ID&ceid=ID:id",
+        "https://news.google.com/rss/search?q=" + urllib.parse.quote("gold price when:1d") + "&hl=en-US&gl=US&ceid=US:en",
+    ]
+    hasil = []
+    for url in sumber:
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": UA})
+            with urllib.request.urlopen(req, timeout=20) as r:
+                root = ET.fromstring(r.read())
+            for it in root.iter("item"):
+                judul = (it.findtext("title") or "").strip()
+                if judul and judul not in hasil:
+                    hasil.append(judul)
+                if len(hasil) >= n:
+                    break
+        except Exception as e:
+            print("Berita gagal:", e)
+        if len(hasil) >= n:
+            break
+    return hasil[:n]
+
+
+def yahoo_harian(sym, rng="6mo"):
+    d = http_json(f"https://query2.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(sym, safe='')}"
+                  f"?range={rng}&interval=1d", tries=2)
+    r = d["chart"]["result"][0]
+    q = r["indicators"]["quote"][0]
+    bars = [(int(t), o, h, l, c) for t, o, h, l, c in
+            zip(r["timestamp"], q["open"], q["high"], q["low"], q["close"]) if None not in (o, h, l, c)]
+    return bars, r["meta"]
+
+
+def perubahan_harian(sym):
+    """(nilai terakhir, perubahan vs penutupan sebelumnya) untuk DXY / yield 10 tahun."""
+    bars, meta = yahoo_harian(sym, "1mo")
+    akhir = meta.get("regularMarketPrice") or bars[-1][4]
+    hari_ini = time.strftime("%Y-%m-%d", time.gmtime(bars[-1][0] + 7 * 3600))
+    kemarin = bars[-2][4] if hari_ini == time.strftime("%Y-%m-%d", time.gmtime(time.time() + 7 * 3600)) else bars[-1][4]
+    return akhir, akhir - kemarin
+
+
+def analisa_pasar(state=None):
+    """Analisa harian XAUUSD: harga, tren multi-timeframe, level kunci, faktor penggerak, kalender & berita."""
+    if state is not None or not KALENDER:
+        kalender_usd(state)
+    raw15 = candles_yahoo("GC=F", "15m")
+    off = selisih_futures("GC=F", raw15) or 0.0
+    live = sampel_spot_xau()
+    c15 = tutup_saja(raw15, "15m")
+    c1h = tutup_saja(candles_yahoo("GC=F", "1h"), "1h")
+    c4h = tutup_saja(resample(c1h, TF_DETIK["4h"]), "4h")
+    hb, _ = yahoo_harian("GC=F", "6mo")
+    harga = live if live is not None else c15[-1][4] - off
+    # bar harian kemarin (bar terakhir = sesi berjalan)
+    kmr = hb[-2]
+    H, L, C = kmr[2] - off, kmr[3] - off, kmr[4] - off
+    P = (H + L + C) / 3
+    R1, S1 = 2 * P - L, 2 * P - H
+    R2, S2 = P + (H - L), P - (H - L)
+    ubah = harga - C
+    tutup_h = [x[4] for x in hb]
+    e20, e50 = ema(tutup_h, 20)[-1], ema(tutup_h, 50)[-1]
+    rsi_d = rsi(tutup_h, 14)[-1]
+    atr_d = rma(true_range([x[2] for x in hb], [x[3] for x in hb], tutup_h), 14)[-1]
+    def miring(c):
+        e = ema([x[4] for x in c], 50)
+        return e[-1] - e[-6]
+    m1, m4 = miring(c1h), miring(c4h)
+    skor = (1 if e20 > e50 else -1) + (1 if m4 > 0 else -1) + (1 if m1 > 0 else -1)
+    if skor >= 2:
+        bias = "condong NAIK (harian, 4 jam & 1 jam searah naik)" if skor == 3 else "condong NAIK"
+    elif skor <= -2:
+        bias = "condong TURUN (harian, 4 jam & 1 jam searah turun)" if skor == -3 else "condong TURUN"
+    else:
+        bias = "CAMPURAN / sideways (timeframe tidak searah)"
+    arah_a = "BUY" if m1 > 0 else "SELL"
+    baris = [f"🧭 ANALISA XAUUSD · {jam_wib(time.time())} WIB", ""]
+    baris.append(f"Harga spot: {fmt(harga)} ({'+' if ubah >= 0 else ''}{ubah:.2f} / {ubah / C * 100:+.2f}% vs penutupan kemarin)")
+    baris.append(f"Kemarin: High {fmt(H)} · Low {fmt(L)} · Close {fmt(C)} | Rata-rata gerak harian (ATR) ±{atr_d:.0f} USD")
+    baris.append("")
+    baris.append("📈 Tren")
+    baris.append(f"• Harian: {'naik' if e20 > e50 else 'turun'} (EMA20 {'di atas' if e20 > e50 else 'di bawah'} EMA50), RSI {rsi_d:.0f}")
+    baris.append(f"• 4 jam: {'naik' if m4 > 0 else 'turun'} · 1 jam: {'naik' if m1 > 0 else 'turun'}")
+    baris.append(f"• Bias: {bias}. Sinyal ⭐Kualitas A saat ini = arah {arah_a} (searah tren 1 jam).")
+    baris.append("")
+    baris.append("🎯 Level kunci hari ini (pivot)")
+    baris.append(f"R2 {fmt(R2)} · R1 {fmt(R1)} · Pivot {fmt(P)} · S1 {fmt(S1)} · S2 {fmt(S2)}")
+    try:
+        dxy, d_dxy = perubahan_harian("DX-Y.NYB")
+        tnx, d_tnx = perubahan_harian("^TNX")
+        baris.append("")
+        baris.append("💵 Faktor penggerak")
+        baris.append(f"• Indeks dolar (DXY) {dxy:.2f} ({d_dxy / (dxy - d_dxy) * 100:+.2f}%): "
+                     + ("dolar menguat, biasanya MENEKAN emas" if d_dxy > 0 else "dolar melemah, biasanya MENDUKUNG emas"))
+        baris.append(f"• Yield obligasi AS 10 th {tnx:.2f}% ({d_tnx * 100:+.0f} bps): "
+                     + ("yield naik, biasanya MENEKAN emas" if d_tnx > 0 else "yield turun, biasanya MENDUKUNG emas"))
+    except Exception as e:
+        print("DXY/yield gagal:", e)
+    now = time.time()
+    besok = (int(now + 7 * 3600) // 86400 + 2) * 86400 - 7 * 3600   # akhir hari besok (WIB)
+    ev = [e for e in KALENDER if now - 3600 <= e[0] <= besok]
+    baris.append("")
+    baris.append("📅 Berita USD berdampak tinggi (hari ini & besok)")
+    if ev:
+        for t, judul, f, p in ev:
+            det = ", ".join(x for x in (f"perkiraan {f}" if f else "", f"sebelumnya {p}" if p else "") if x)
+            baris.append(f"• {jam_wib(t)} WIB: {judul}" + (f" ({det})" if det else ""))
+        baris.append("  Bot tidak mengirim sinyal baru 30 menit sebelum s/d 30 menit sesudah berita ini.")
+    else:
+        baris.append("• Tidak ada (atau kalender gagal diambil).")
+    judul = berita_emas(5)
+    if judul:
+        baris.append("")
+        baris.append("📰 Berita emas 24 jam terakhir")
+        baris += [f"• {j}" for j in judul]
+    baris.append("")
+    baris.append("⚙️ Kondisi setup")
+    baris.append(status_terkini(c15, c1h, "15m", off))
+    baris.append(status_terkini(c1h, c4h, "1h", off))
+    baris.append("")
+    baris.append("Analisa otomatis berbasis aturan, bukan saran keuangan. Kirim /analisa kapan saja.")
+    return "\n".join(baris)
+
+
+def slot_analisa(state):
+    """Kirim analisa otomatis jam 07:00 & 19:00 WIB (Senin-Jumat; Sabtu pagi pasar sudah tutup)."""
+    wib = time.gmtime(time.time() + 7 * 3600)
+    if wib.tm_wday >= 5:              # Sabtu & Minggu
+        return False
+    slot = None
+    if wib.tm_hour >= 19:
+        slot = "malam"
+    elif wib.tm_hour >= 7:
+        slot = "pagi"
+    if not slot:
+        return False
+    kunci = time.strftime("%Y-%m-%d", wib) + "-" + slot
+    if state.get("analisa_terakhir") == kunci:
+        return False
+    try:
+        kirim(analisa_pasar(state))
+    except Exception as e:
+        print("Analisa gagal:", e)
+        return False
+    state["analisa_terakhir"] = kunci
+    return True
 
 
 def ke_spot(s, off):
@@ -449,6 +662,7 @@ def pesan(nama, tf, s, off=None, pf=None):
     if nama == "XAUUSD":
         catatan = (f"\nLevel dalam harga XAUUSD spot (futures - {off:.1f} USD, diukur pada menit yang sama)."
                    if off is not None else "\n⚠️ Harga spot gagal diambil: level masih harga futures GC=F, cek di chart broker.")
+    catatan += peringatan_berita()
     if live is not None:
         baris_entry = (f"Entry: {fmt(entry)} (harga live saat dikirim)\n"
                        f"Close candle sinyal: {fmt(s['entry'])}\n")
@@ -729,6 +943,8 @@ def ada_perintah_scan(state):
             minta.add("scan")
         elif cmd in ("/rangkuman", "/rekap", "/hasil"):
             minta.add("rangkuman")
+        elif cmd in ("/analisa", "/berita", "/pasar"):
+            minta.add("analisa")
     return minta
 
 
@@ -868,6 +1084,11 @@ def scan_sekarang():
     """Mode --scan: dipicu /start di Telegram. Kirim sinyal bagus, atau alasan kenapa tidak ada."""
     global TF_DETIK_SIG, TF_DETIK_HTF
     jam = time.strftime("%d %b %H:%M", time.gmtime(time.time() + 7 * 3600))
+    if not KALENDER:
+        try:
+            kalender_usd(json.load(open(STATE_FILE)))
+        except Exception:
+            kalender_usd()
     temuan, alasan = [], []
     for nama, (src, sym) in ASET.items():
         try:
@@ -901,10 +1122,21 @@ def scan_sekarang():
         kirim(f"🔍 Scan {jam} WIB: ada {len(temuan)} sinyal layak, detail di pesan berikut.")
         for t in temuan:
             kirim(t)
+    info = ""
+    blok = berita_diblok()
+    if blok:
+        info = f"\n\n⛔ Sekarang dekat berita {blok[1]} ({jam_wib(blok[0], '%H:%M')} WIB): bot tidak mengirim sinyal baru sampai 30 menit setelah rilis."
+    else:
+        ev = berita_mendatang(6)
+        if ev:
+            info = "\n\n📅 Berita USD berdampak tinggi 6 jam ke depan: " + "; ".join(
+                f"{e[1]} {jam_wib(e[0], '%H:%M')} WIB" for e in ev)
     if alasan:
-        judul = "Aset lain belum memenuhi syarat:" if temuan else "Belum ada sinyal yang layak saat ini. Alasannya:"
-        kirim(f"🔍 Scan {jam} WIB\n{judul}\n\n" + "\n\n".join(alasan)
-              + "\n\nKirim /start lagi kapan saja untuk scan ulang. Bukan saran keuangan.")
+        judul = "Belum ada sinyal yang layak saat ini. Alasannya:" if not temuan else "Timeframe lain belum memenuhi syarat:"
+        kirim(f"🔍 Scan {jam} WIB\n{judul}\n\n" + "\n\n".join(alasan) + info
+              + "\n\nKirim /start untuk scan ulang, /analisa untuk analisa pasar lengkap. Bukan saran keuangan.")
+    elif info:
+        kirim(f"🔍 Scan {jam} WIB{info}")
 
 
 def main():
@@ -929,40 +1161,16 @@ def main():
         print("\n".join(baris))
         kirim("\n".join(baris))
         return
-    if "--ringkasan" in sys.argv:
-        sinyal_aktif = []
-        baris = ["📊 Ringkasan pasar " + time.strftime("%d %b %H:%M", time.gmtime(time.time() + 7 * 3600)) + " WIB"]
-        for nama, (src, sym) in ASET.items():
-            baris.append(f"\n{nama}")
-            try:
-                raw15 = ambil(src, sym, "15m")
-                off = selisih_futures(sym, raw15)
-                c15 = tutup_saja(raw15, "15m")
-                c1h = tutup_saja(ambil(src, sym, "1h"), "1h")
-                c4h = tutup_saja(resample(c1h, TF_DETIK["4h"]), "4h")
-                if sym == "GC=F":
-                    baris[-1] += " (spot)" if off is not None else " (futures GC=F, spot gagal diambil)"
-                baris.append(status_terkini(c15, c1h, "15m", off))
-                baris.append(status_terkini(c1h, c4h, "1h", off))
-                for tf, c, hc in (("15m", c15, c1h), ("1h", c1h, c4h)):
-                    if tf not in tf_aset(nama):
-                        continue
-                    TF_DETIK_SIG, TF_DETIK_HTF = TF_DETIK[tf], TF_DETIK[HTF[tf]]
-                    pf = profil(sym, tf)
-                    for s in cari_sinyal(c, hc, pf):
-                        if time.time() - (s["t"] + TF_DETIK[tf]) > BATAS_TELAT:
-                            continue   # candle sudah lama tutup -> entry basi, jangan kirim
-                        baris.append(f"  ⚡ Ada sinyal {s['side']} {tf} (detail di pesan berikutnya)")
-                        sinyal_aktif.append(pesan(nama, tf, s, off, pf))
-            except Exception as e:
-                baris.append(f"  gagal ambil data: {e}")
-        baris.append("\n⚠️ Bukan saran keuangan.")
-        kirim("\n".join(baris))
-        for p in sinyal_aktif:
-            kirim(p)
+    if "--ringkasan" in sys.argv:       # jadwal GitHub 07:03/19:03 -> analisa (tidak dobel dengan putaran 5 menit)
+        try:
+            state = json.load(open(STATE_FILE))
+        except Exception:
+            state = {}
+        if slot_analisa(state):
+            json.dump(state, open(STATE_FILE, "w"), indent=1, sort_keys=True)
         return
     if "--tes" in sys.argv:
-        kirim("✅ Bot sinyal aktif. Memantau XAU, BTC, ETH, SOL di 15m & 1h (RSI + Bollinger).")
+        kirim("✅ Bot sinyal aktif. Memantau XAUUSD di 15m & 1h (RSI + Bollinger) + kalender berita USD.")
         return
     try:
         state = json.load(open(STATE_FILE))
@@ -973,12 +1181,23 @@ def main():
     if "riwayat" not in state:            # migrasi sekali: riwayat sinyal dari git -> state
         state["riwayat"] = [f"{k}|{t}" for k, t in riwayat_git()]
         berubah = True
+    kal_lama = (state.get("kalender") or {}).get("t")
+    kalender_usd(state)
+    if (state.get("kalender") or {}).get("t") != kal_lama:
+        berubah = True
     off_lama = state.get("tg_offset", 0)
     perintah = ada_perintah_scan(state)
     if "scan" in perintah:
         scan_sekarang()
     if "rangkuman" in perintah:
         kirim_rangkuman()
+    if "analisa" in perintah:
+        try:
+            kirim(analisa_pasar())
+        except Exception as e:
+            kirim(f"Analisa gagal dibuat: {e}")
+    if slot_analisa(state):
+        berubah = True
     if state.get("tg_offset", 0) != off_lama:
         berubah = True
     for nama, (src, sym) in ASET.items():
@@ -1014,6 +1233,11 @@ def main():
                     if umur > BATAS_TELAT:   # candle sudah lama tutup -> harga entry basi, jangan kirim
                         state["lewat|" + key] = s["t"]
                         print(f"Dilewati (basi {umur / 60:.0f} menit):", key, s["side"])
+                        continue
+                    blok = berita_diblok()
+                    if blok:
+                        state["lewat|" + key] = s["t"]
+                        print("Dilewati (dekat berita):", key, blok[1])
                         continue
                     off_ok = None if off == "belum" else off
                     if sym == "GC=F" and off_ok is None:
