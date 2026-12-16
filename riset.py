@@ -67,8 +67,13 @@ def ema(x, n):
     return out
 
 
+STEP = 900   # detik per candle sinyal (900 = 15m, 300 = 5m)
+
+
 def htf_features(c):
-    """Fitur 1 jam & 4 jam (hanya dari bar yang sudah tutup) untuk tiap bar 15m."""
+    """Fitur 15m, 1 jam & 4 jam (hanya dari bar yang sudah tutup) untuk tiap bar sinyal."""
+    m15 = S.resample(c, 900)
+    e15 = ema([x[4] for x in m15], 50)
     h1 = S.resample(c, 3600)
     cl1 = [x[4] for x in h1]
     e50, e200 = ema(cl1, 50), ema(cl1, 200)
@@ -79,8 +84,11 @@ def htf_features(c):
     feats = []
     j = -1
     j4 = -1
+    jm = -1
     for x in c:
-        tend = x[0] + 900
+        tend = x[0] + STEP
+        while jm + 1 < len(m15) and m15[jm + 1][0] + 900 <= tend:
+            jm += 1
         while j + 1 < len(h1) and h1[j + 1][0] + 3600 <= tend:
             j += 1
         while j4 + 1 < len(h4) and h4[j4 + 1][0] + 14400 <= tend:
@@ -90,7 +98,7 @@ def htf_features(c):
             continue
         feats.append(dict(
             c1=cl1[j], e50=e50[j], e200=e200[j], slope50=e50[j] - e50[j - 5], rsi1=r1[j],
-            c4=cl4[j4], e50_4=e50_4[j4],
+            c4=cl4[j4], e50_4=e50_4[j4], slope15=(e15[jm] - e15[jm - 5]) if jm >= 55 else 0.0,
         ))
     return feats
 
@@ -123,11 +131,11 @@ def kandidat(c, bb, rsi_len, os_, mode):
         if not side:
             continue
         res.append(dict(i=i, t=t[i], side=side, cl=cl[i], op=o[i], tp=basis[i], atr=atr[i], adx=ax[i],
-                        jam=time.gmtime(t[i] + 900 + 7 * 3600).tm_hour))
+                        jam=time.gmtime(t[i] + STEP + 7 * 3600).tm_hour))
     return res
 
 
-def hasil(c, s, sl_mult, entry_mode, biaya, horizon=16):
+def hasil(c, s, sl_mult, entry_mode, biaya, horizon=16, tunda=1):
     """R hasil satu sinyal. entry_mode: 'close' (langsung) atau 'telat' (masuk di close candle berikutnya)."""
     i, d = s["i"], s["side"]
     e0 = s["cl"]
@@ -138,14 +146,16 @@ def hasil(c, s, sl_mult, entry_mode, biaya, horizon=16):
     start = i + 1
     e = e0
     if entry_mode == "telat":
-        nb = c[i + 1]
-        # candle berikutnya sudah menyentuh TP atau SL -> sinyal tidak bisa diambil
-        if (nb[2] >= tp if d == 1 else nb[3] <= tp) or (nb[3] <= sl if d == 1 else nb[2] >= sl):
+        if i + tunda >= len(c):
             return None
-        e = nb[4]
+        for nb in c[i + 1:i + tunda + 1]:
+            # candle sesudahnya sudah menyentuh TP atau SL -> sinyal tidak bisa diambil
+            if (nb[2] >= tp if d == 1 else nb[3] <= tp) or (nb[3] <= sl if d == 1 else nb[2] >= sl):
+                return None
+        e = c[i + tunda][4]
         if (e - e0) * d > 0.4 * (tp - e0) * d:      # harga sudah lari >40% ke TP -> dilewati
             return None
-        start = i + 2
+        start = i + tunda + 1
     risk = abs(e - sl)
     if risk <= 0:
         return None
@@ -177,6 +187,10 @@ def lolos_filter(s, f, ft):
         if f["htf"] == "ema200" and (x["c1"] - x["e200"]) * d < 0:
             return False
         if f["htf"] == "slope50" and x["slope50"] * d < 0:
+            return False
+        if f["htf"] == "slope15" and x["slope15"] * d < 0:
+            return False
+        if f["htf"] == "slope_keduanya" and (x["slope50"] * d < 0 or x["slope15"] * d < 0):
             return False
         if f["htf"] == "ema50_4h" and (x["c4"] - x["e50_4"]) * d < 0:
             return False
@@ -410,45 +424,187 @@ def uji_target(nama, c, biaya, daftar, cd_default=2):
               f"maxSL{semua['maxL']} DD{semua['dd']:.1f}R tot{semua['total']:+.1f}R")
 
 
-def main():
-    p("Riset TARGET dijalankan " + time.strftime("%d %b %Y %H:%M", time.gmtime(time.time() + 7 * 3600)) + " WIB")
-    base = dict(bb=1.8, rsi=7, os=30, mode="wick", sl=2.0, adx=30, htf="none", warna=0)
-    def v(**kw):
-        d = dict(base); d.update(kw); return d
-    xau = [
-        ("A live sekarang", v()),
-        ("B adx25", v(adx=25)),
-        ("C adx25 sl2.5", v(adx=25, sl=2.5)),
-        ("D C+konfirmasi candle", v(adx=25, sl=2.5, warna=1)),
-        ("E D+slope50", v(adx=25, sl=2.5, warna=1, htf="slope50")),
-        ("F D+anti_ekstrem", v(adx=25, sl=2.5, warna=1, htf="anti_ekstrem")),
-        ("G C+slope50", v(adx=25, sl=2.5, htf="slope50")),
-        ("H E+jeda2SL", v(adx=25, sl=2.5, warna=1, htf="slope50", streak=(2, 16))),
-        ("I E+tanpa_us_buka", v(adx=25, sl=2.5, warna=1, htf="slope50", sesi="tanpa_us_buka")),
-        ("J D bb2.0", v(adx=25, sl=2.5, warna=1, bb=2.0)),
-        ("K E bb2.0", v(adx=25, sl=2.5, warna=1, htf="slope50", bb=2.0)),
-        ("L C+rsi1h", v(adx=25, sl=2.5, htf="rsi1h")),
-        ("M E sl2.0", v(adx=25, sl=2.0, warna=1, htf="slope50")),
-        ("N G adx30", v(adx=30, sl=2.5, htf="slope50")),
-        ("O slope50 saja", v(htf="slope50")),
-        ("P D+slope50 adx30", v(adx=30, sl=2.5, warna=1, htf="slope50")),
-    ]
-    c = yahoo_15m_60d()
-    uji_target("XAUUSD 15m", c, 0.40, xau)
-    kripto = [
-        ("A0 kripto live", dict(bb=2.0, rsi=14, os=30, mode="close", sl=1.5, adx=25, htf="rsi1h", warna=0, cd=4)),
-        ("B0 xau-D", v(adx=25, sl=2.5, warna=1)),
-        ("C0 xau-E", v(adx=25, sl=2.5, warna=1, htf="slope50")),
-        ("D0 E sl2.0", v(adx=25, sl=2.0, warna=1, htf="slope50")),
-        ("E0 E sl1.5", v(adx=25, sl=1.5, warna=1, htf="slope50")),
-        ("F0 slope50 adx25", v(adx=25, sl=2.0, htf="slope50")),
-    ]
-    for sym in ("BTC-USD", "ETH-USD", "SOL-USD"):
+def yahoo_5m_60d(sym="GC=F"):
+    d = S.http_json(f"https://query2.finance.yahoo.com/v8/finance/chart/{sym}?range=60d&interval=5m")
+    r = d["chart"]["result"][0]
+    q = r["indicators"]["quote"][0]
+    mkt = r["meta"].get("regularMarketTime", time.time())
+    c = [(int(t), float(o), float(h), float(l), float(x)) for t, o, h, l, x in
+         zip(r["timestamp"], q["open"], q["high"], q["low"], q["close"])
+         if None not in (o, h, l, x) and int(t) % 300 == 0]
+    return [x for x in c if x[0] + 300 <= mkt]
+
+
+def binance_5m(sym="PAXGUSDT", hari=60):
+    out = {}
+    awal = (int(time.time()) - hari * 86400) * 1000
+    for host in ("data-api.binance.vision", "api.binance.com", "api.binance.us"):
+        out = {}
+        t = awal
         try:
-            cc = coinbase_15m(sym)
-            uji_target(sym + " 15m", cc, cc[-1][4] * 0.0006, kripto)
+            while True:
+                d = S.http_json(f"https://{host}/api/v3/klines?symbol={sym}&interval=5m&startTime={t}&limit=1000", tries=2)
+                if not d:
+                    break
+                for x in d:
+                    out[int(x[0]) // 1000] = (int(x[0]) // 1000, float(x[1]), float(x[2]), float(x[3]), float(x[4]))
+                t = int(d[-1][0]) + 300000
+                if len(d) < 1000:
+                    break
+                time.sleep(0.2)
+            if out:
+                p(f"   sumber {sym}: {host} ({len(out)} candle)")
+                break
         except Exception as e:
-            p(sym, "gagal:", e)
+            p(f"   {host} gagal: {e}")
+    c = sorted(out.values())
+    return [x for x in c if x[0] + 300 <= time.time()]
+
+
+def coinbase_5m(sym="PAXG-USD", hari=60):
+    akhir = int(time.time()) // 300 * 300
+    awal = akhir - hari * 86400
+    out = {}
+    t = awal
+    gagal = 0
+    while t < akhir:
+        t2 = min(t + 299 * 300, akhir)
+        a = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t))
+        b = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t2))
+        try:
+            for x in S.http_json(f"https://api.exchange.coinbase.com/products/{sym}/candles?granularity=300&start={a}&end={b}", tries=2):
+                out[int(x[0])] = (int(x[0]), float(x[3]), float(x[2]), float(x[1]), float(x[4]))
+        except Exception as e:
+            gagal += 1
+            if gagal > 3:
+                p(f"   coinbase {sym} gagal: {e}")
+                return []
+        t = t2
+        time.sleep(0.2)
+    c = sorted(out.values())
+    return [x for x in c if x[0] + 300 <= time.time()]
+
+
+def jam_bursa(c):
+    """Hanya jam pasar emas buka (Senin-Jumat, bukan jeda harian 04:00-05:00 WIB) supaya sebanding dengan XAU."""
+    out = []
+    for x in c:
+        g = time.gmtime(x[0])
+        wib = time.gmtime(x[0] + 7 * 3600)
+        if g.tm_wday == 5 or (g.tm_wday == 6 and g.tm_hour < 22) or (g.tm_wday == 4 and g.tm_hour >= 21):
+            continue
+        if wib.tm_hour == 4:
+            continue
+        out.append(x)
+    return out
+
+
+def riset_5m(nama, c, biaya, tunda_list, horizon=24):
+    """Grid fokus untuk 5m. Pilih konfigurasi hanya dari 75% data awal, lalu cek di 25% terakhir (UJI)."""
+    global STEP
+    STEP = 300
+    ft = htf_features(c)
+    t0, t1 = c[0][0], c[-1][0]
+    t_hold = t0 + (t1 - t0) * 0.75
+    batas = [t0 + (t_hold - t0) * k / 3 for k in range(4)]
+    def hari_di(a, b):
+        return max(1, len({time.strftime("%Y-%m-%d", time.gmtime(x[0] + 7 * 3600)) for x in c
+                           if a <= x[0] < b and time.gmtime(x[0] + 7 * 3600).tm_wday < 5}))
+    hf = [hari_di(batas[k], batas[k + 1]) for k in range(3)]
+    hh = hari_di(t_hold, t1 + 1)
+    p(f"\n===== {nama}: {len(c)} candle 5m, ~{sum(hf) + hh} hari, biaya {biaya:.2f} USD/trade =====")
+    atrs = S.rma(S.true_range([x[2] for x in c], [x[3] for x in c], [x[4] for x in c]), 14)
+    a_ok = [a for a in atrs if a]
+    p(f"   ATR 5m rata-rata {sum(a_ok) / len(a_ok):.2f} USD")
+    for tunda in tunda_list:
+        semua = []
+        for bb in (1.8, 2.0, 2.2):
+            for rl in (7, 14):
+                for os_ in (25, 30):
+                    for mode in ("wick", "close"):
+                        cands = kandidat(c, bb, rl, os_, mode)
+                        for slm in (1.5, 2.0, 2.5, 3.0):
+                            outc = {s_["i"]: hasil(c, s_, slm, "telat", biaya, horizon, tunda) for s_ in cands}
+                            for adx_ in (25, 30, 99):
+                                for htf in ("none", "slope50", "slope15", "slope_keduanya"):
+                                    for wr in (0, 1):
+                                        f = dict(adx=adx_, htf=htf, warna=wr, sesi="all")
+                                        dip = simulasi(c, cands, outc, f, 3, None, ft)
+                                        folds = [metrik([x for x in dip if batas[j] <= x[0] < batas[j + 1]], hf[j]) for j in range(3)]
+                                        latih = metrik([x for x in dip if x[0] < t_hold], sum(hf))
+                                        hold = metrik([x for x in dip if x[0] >= t_hold], hh)
+                                        semua.append(dict(cfg=f"bb{bb} rsi{rl}/{os_} {mode:5s} SL{slm} adx<{adx_} htf={htf} warna={wr}",
+                                                          folds=folds, m=latih, hold=hold))
+        ok = [x for x in semua if x["m"]["per_hari"] >= 1.5 and all(f["n"] >= 8 and f["avg"] > 0 for f in x["folds"])]
+        skor = lambda x: min(f["avg"] for f in x["folds"]) * math.sqrt(x["m"]["n"])
+        top = sorted(ok, key=skor, reverse=True)[:12]
+        p(f"\n-- {nama} entry telat {tunda} candle ({tunda * 5} menit): {len(semua)} konfigurasi, "
+          f"{len(ok)} untung di semua 3 bagian (>=1.5 sinyal/hari)")
+        if top:
+            p(f"   12 teratas: rata-rata UJI {sum(x['hold']['avg'] for x in top) / len(top):+.3f}R, "
+              f"untung di UJI {sum(1 for x in top if x['hold']['avg'] > 0)}/{len(top)}")
+        for x in top:
+            p("   " + x["cfg"])
+            p("      latih: " + fmt_m(x["m"]) + " | bagian " + " ".join("%+.2f" % f["avg"] for f in x["folds"]))
+            p("      UJI  : " + fmt_m(x["hold"]))
+        # rata-rata seluruh grid (gambaran umum ada edge atau tidak)
+        rata = [x["hold"]["avg"] for x in semua if x["hold"]["n"] >= 10]
+        if rata:
+            p(f"   rata-rata SEMUA konfigurasi di UJI: {sum(rata) / len(rata):+.3f}R "
+              f"(positif {sum(1 for r in rata if r > 0)}/{len(rata)})")
+
+
+def korelasi(a, b):
+    """Korelasi return 5m dua seri (waktu sama) dan selisih harga rata-rata."""
+    da = {x[0]: x[4] for x in a}; db = {x[0]: x[4] for x in b}
+    ts = sorted(set(da) & set(db))
+    ra, rb = [], []
+    for t0, t1 in zip(ts, ts[1:]):
+        if t1 - t0 == 300:
+            ra.append(da[t1] - da[t0]); rb.append(db[t1] - db[t0])
+    n = len(ra)
+    if n < 50:
+        return "data bersama terlalu sedikit"
+    ma, mb = sum(ra) / n, sum(rb) / n
+    cov = sum((x - ma) * (y - mb) for x, y in zip(ra, rb))
+    va = math.sqrt(sum((x - ma) ** 2 for x in ra)); vb = math.sqrt(sum((y - mb) ** 2 for y in rb))
+    sel = [da[t] - db[t] for t in ts]
+    return f"{n} pasangan, korelasi return 5m {cov / (va * vb):.2f}, selisih harga rata-rata {sum(sel) / len(sel):+.2f}"
+
+
+def main():
+    p("Riset 5m dijalankan " + time.strftime("%d %b %Y %H:%M", time.gmtime(time.time() + 7 * 3600)) + " WIB")
+    gc = []
+    try:
+        gc = yahoo_5m_60d()
+        p(f"GC=F 5m Yahoo: {len(gc)} candle")
+    except Exception as e:
+        p("GC=F 5m gagal:", e)
+    # Yahoo terlambat ~10 menit + jeda 3 menit + jadwal 5 menit -> entry live telat ~3 candle 5m
+    if gc:
+        riset_5m("XAU futures GC=F 5m (data Yahoo terlambat)", gc, 0.40, [1, 3])
+    pax = binance_5m()
+    sumber = "Binance PAXGUSDT"
+    if not pax:
+        pax = coinbase_5m()
+        sumber = "Coinbase PAXG-USD"
+    if pax:
+        pax = jam_bursa(pax)
+        p(f"\n{sumber} 5m (jam bursa emas saja): {len(pax)} candle")
+        if gc:
+            p("   vs GC=F: " + korelasi(gc, pax))
+        # data real-time: telat 1 candle (jadwal tiap 1-2 menit) atau 2 candle (jadwal 5 menit)
+        riset_5m(f"PAXG 5m real-time ({sumber})", pax, 0.40, [1, 2])
+    else:
+        p("PAXG tidak bisa diambil dari Binance maupun Coinbase")
+    # cek sumber live ringan
+    for nama, url in (("Kraken PAXGUSD", "https://api.kraken.com/0/public/OHLC?pair=PAXGUSD&interval=5"),
+                      ("Swissquote XAU", "https://forex-data-feed.swissquote.com/public-quotes/bboquotes/instrument/XAU/USD")):
+        try:
+            d = S.http_json(url, tries=1)
+            p(f"cek {nama}: OK")
+        except Exception as e:
+            p(f"cek {nama}: gagal {e}")
     open("riset_hasil.txt", "w").write("\n".join(OUT) + "\n")
 
 
