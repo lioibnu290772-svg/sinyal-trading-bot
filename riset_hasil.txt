@@ -1,77 +1,126 @@
-Riset TARGET dijalankan 16 Dec 2026 07:41 WIB
+Riset 5m dijalankan 16 Dec 2026 15:25 WIB
+GC=F 5m Yahoo: 13376 candle
 
-===== TARGET XAUUSD 15m: 4532 candle, 53 hari =====
-A live sekarang              [telat] latih +0.04 +0.22 +0.07 | UJI +0.314R n54 WR63% maxSL3 | SEMUA +0.181R 2.9/hr WR59% PF1.52 maxSL5 DD5.7R tot+28.0R
-A live sekarang              [close] latih +0.10 +0.16 +0.00 | UJI +0.115R n64 WR64% maxSL3 | SEMUA +0.090R 3.7/hr WR64% PF1.29 maxSL4 DD6.9R tot+17.7R
-B adx25                      [telat] latih -0.14 +0.08 +0.07 | UJI +0.387R n39 WR59% maxSL2 | SEMUA +0.146R 2.1/hr WR55% PF1.38 maxSL4 DD6.2R tot+16.0R
-B adx25                      [close] latih +0.02 +0.12 +0.02 | UJI +0.109R n50 WR62% maxSL3 | SEMUA +0.068R 2.8/hr WR63% PF1.22 maxSL4 DD6.2R tot+10.0R
-C adx25 sl2.5                [telat] latih -0.20 -0.00 -0.02 | UJI +0.407R n38 WR68% maxSL2 | SEMUA +0.101R 2.1/hr WR59% PF1.32 maxSL4 DD7.9R tot+11.0R
-C adx25 sl2.5                [close] latih -0.03 +0.04 -0.01 | UJI +0.213R n48 WR71% maxSL2 | SEMUA +0.072R 2.7/hr WR67% PF1.28 maxSL4 DD5.4R tot+10.2R
-D C+konfirmasi candle        [telat] latih -0.06 +0.00 +0.04 | UJI +0.443R n32 WR69% maxSL2 | SEMUA +0.152R 1.8/hr WR62% PF1.53 maxSL4 DD5.3R tot+14.3R
-D C+konfirmasi candle        [close] latih +0.05 +0.05 -0.04 | UJI +0.211R n41 WR73% maxSL2 | SEMUA +0.082R 2.3/hr WR68% PF1.34 maxSL4 DD5.0R tot+10.0R
-E D+slope50                  [telat] latih -0.01 -0.10 +0.61 | UJI +0.690R n17 WR76% maxSL0 | SEMUA +0.424R 0.7/hr WR71% PF4.29 maxSL2 DD2.6R tot+16.1R
-E D+slope50                  [close] latih +0.45 +0.02 +0.44 | UJI +0.323R n22 WR82% maxSL0 | SEMUA +0.271R 0.9/hr WR78% PF3.45 maxSL2 DD2.7R tot+13.5R
-F D+anti_ekstrem             [telat] latih -0.26 +0.00 +0.21 | UJI +0.443R n32 WR69% maxSL2 | SEMUA +0.231R 1.4/hr WR65% PF1.94 maxSL3 DD4.2R tot+17.1R
-F D+anti_ekstrem             [close] latih +0.21 +0.03 +0.09 | UJI +0.198R n40 WR72% maxSL2 | SEMUA +0.134R 1.8/hr WR71% PF1.63 maxSL3 DD3.8R tot+12.6R
-G C+slope50                  [telat] latih -0.13 -0.02 +0.51 | UJI +0.707R n19 WR79% maxSL0 | SEMUA +0.432R 0.8/hr WR74% PF4.77 maxSL2 DD2.5R tot+18.1R
-G C+slope50                  [close] latih +0.46 +0.08 +0.47 | UJI +0.366R n24 WR83% maxSL0 | SEMUA +0.315R 1.0/hr WR81% PF4.29 maxSL2 DD2.3R tot+17.0R
-H E+jeda2SL                  [telat] latih -0.01 -0.16 +0.61 | UJI +0.690R n17 WR76% maxSL0 | SEMUA +0.421R 0.7/hr WR70% PF4.18 maxSL2 DD2.6R tot+15.6R
-H E+jeda2SL                  [close] latih +0.45 -0.02 +0.44 | UJI +0.323R n22 WR82% maxSL0 | SEMUA +0.266R 0.9/hr WR78% PF3.36 maxSL2 DD2.7R tot+13.0R
-I E+tanpa_us_buka            [telat] latih -0.01 +0.11 +0.61 | UJI +0.698R n14 WR71% maxSL0 | SEMUA +0.491R 0.6/hr WR73% PF6.67 maxSL1 DD1.5R tot+16.2R
-I E+tanpa_us_buka            [close] latih +0.18 +0.19 +0.44 | UJI +0.322R n18 WR78% maxSL0 | SEMUA +0.309R 0.8/hr WR78% PF4.64 maxSL1 DD1.6R tot+12.7R
-J D bb2.0                    [telat] latih -0.11 -0.11 -0.10 | UJI +0.669R n27 WR81% maxSL1 | SEMUA +0.134R 1.6/hr WR62% PF1.43 maxSL5 DD8.5R tot+11.6R
-J D bb2.0                    [close] latih +0.01 -0.01 -0.06 | UJI +0.365R n35 WR86% maxSL1 | SEMUA +0.102R 2.1/hr WR71% PF1.41 maxSL5 DD6.5R tot+11.1R
-K E bb2.0                    [telat] latih +0.00 -0.21 +0.39 | UJI +0.887R n14 WR86% maxSL0 | SEMUA +0.419R 0.6/hr WR74% PF4.13 maxSL2 DD2.5R tot+13.0R
-K E bb2.0                    [close] latih +0.60 -0.06 +0.48 | UJI +0.396R n19 WR89% maxSL0 | SEMUA +0.292R 0.8/hr WR83% PF3.68 maxSL2 DD2.6R tot+12.0R
-L C+rsi1h                    [telat] latih -0.61 -0.03 -0.21 | UJI +0.342R n31 WR65% maxSL2 | SEMUA +0.057R 1.3/hr WR56% PF1.16 maxSL4 DD9.1R tot+4.0R
-L C+rsi1h                    [close] latih +0.10 +0.01 -0.15 | UJI +0.158R n39 WR67% maxSL2 | SEMUA +0.036R 1.8/hr WR65% PF1.13 maxSL4 DD8.4R tot+3.4R
-M E sl2.0                    [telat] latih -0.01 -0.05 +0.83 | UJI +0.835R n18 WR67% maxSL1 | SEMUA +0.562R 0.7/hr WR67% PF3.63 maxSL2 DD2.7R tot+21.9R
-M E sl2.0                    [close] latih +0.56 +0.08 +0.55 | UJI +0.257R n23 WR74% maxSL1 | SEMUA +0.288R 1.0/hr WR75% PF2.70 maxSL2 DD2.8R tot+14.7R
-N G adx30                    [telat] latih -0.13 +0.03 +0.35 | UJI +0.450R n27 WR74% maxSL2 | SEMUA +0.299R 1.2/hr WR73% PF2.70 maxSL2 DD2.3R tot+18.5R
-N G adx30                    [close] latih +0.46 +0.11 +0.33 | UJI +0.233R n31 WR77% maxSL2 | SEMUA +0.230R 1.4/hr WR78% PF2.53 maxSL2 DD2.1R tot+17.5R
-O slope50 saja               [telat] latih -0.16 +0.11 +0.39 | UJI +0.586R n28 WR68% maxSL2 | SEMUA +0.393R 1.2/hr WR68% PF2.61 maxSL2 DD2.3R tot+24.7R
-O slope50 saja               [close] latih +0.57 +0.18 +0.35 | UJI +0.212R n32 WR72% maxSL2 | SEMUA +0.254R 1.5/hr WR74% PF2.26 maxSL2 DD2.1R tot+19.6R
-P D+slope50 adx30            [telat] latih -0.01 +0.01 +0.35 | UJI +0.497R n22 WR73% maxSL2 | SEMUA +0.302R 1.0/hr WR70% PF2.63 maxSL2 DD2.3R tot+16.3R
-P D+slope50 adx30            [close] latih +0.45 +0.07 +0.28 | UJI +0.231R n26 WR77% maxSL2 | SEMUA +0.204R 1.3/hr WR75% PF2.29 maxSL2 DD2.2R tot+13.8R
+===== XAU futures GC=F 5m (data Yahoo terlambat): 13376 candle 5m, ~52 hari, biaya 0.40 USD/trade =====
+   ATR 5m rata-rata 4.94 USD
 
-===== TARGET BTC-USD 15m: 5760 candle, 45 hari =====
-A0 kripto live               [telat] latih +0.00 -0.52 -1.10 | UJI +1.489R n3 WR67% maxSL1 | SEMUA +0.021R 0.2/hr WR33% PF1.03 maxSL4 DD5.4R tot+0.2R
-A0 kripto live               [close] latih +0.00 -0.09 -1.07 | UJI +0.670R n4 WR75% maxSL1 | SEMUA -0.084R 0.3/hr WR46% PF0.85 maxSL5 DD5.3R tot-1.1R
-B0 xau-D                     [telat] latih -0.05 -0.00 +0.00 | UJI +0.198R n28 WR68% maxSL2 | SEMUA +0.037R 2.5/hr WR59% PF1.12 maxSL4 DD7.2R tot+4.1R
-B0 xau-D                     [close] latih -0.09 +0.05 -0.01 | UJI +0.087R n35 WR71% maxSL1 | SEMUA +0.012R 3.1/hr WR64% PF1.04 maxSL3 DD6.7R tot+1.6R
-C0 xau-E                     [telat] latih +0.33 +0.04 +0.16 | UJI +0.350R n12 WR83% maxSL1 | SEMUA +0.202R 1.0/hr WR70% PF1.82 maxSL2 DD3.5R tot+8.7R
-C0 xau-E                     [close] latih +0.37 +0.15 -0.03 | UJI +0.239R n14 WR86% maxSL1 | SEMUA +0.163R 1.2/hr WR76% PF1.86 maxSL2 DD2.4R tot+8.9R
-D0 E sl2.0                   [telat] latih +0.41 +0.06 +0.57 | UJI +0.519R n12 WR83% maxSL1 | SEMUA +0.363R 1.0/hr WR70% PF2.30 maxSL2 DD3.3R tot+15.6R
-D0 E sl2.0                   [close] latih +0.47 +0.20 +0.02 | UJI +0.334R n14 WR86% maxSL1 | SEMUA +0.229R 1.2/hr WR77% PF2.11 maxSL2 DD2.1R tot+12.8R
-E0 E sl1.5                   [telat] latih +0.55 +0.14 -0.48 | UJI +0.893R n12 WR83% maxSL1 | SEMUA +0.287R 0.9/hr WR65% PF1.79 maxSL4 DD7.4R tot+11.5R
-E0 E sl1.5                   [close] latih +0.38 +0.22 -0.36 | UJI +0.493R n14 WR86% maxSL1 | SEMUA +0.161R 1.3/hr WR68% PF1.49 maxSL4 DD7.7R tot+9.2R
-F0 slope50 adx25             [telat] latih +0.24 -0.13 +0.35 | UJI +0.404R n16 WR81% maxSL1 | SEMUA +0.193R 1.3/hr WR62% PF1.54 maxSL4 DD4.5R tot+11.2R
-F0 slope50 adx25             [close] latih +0.38 +0.02 -0.06 | UJI +0.226R n18 WR78% maxSL2 | SEMUA +0.100R 1.7/hr WR69% PF1.34 maxSL3 DD4.4R tot+7.5R
+-- XAU futures GC=F 5m (data Yahoo terlambat) entry telat 1 candle (5 menit): 2304 konfigurasi, 5 untung di semua 3 bagian (>=1.5 sinyal/hari)
+   12 teratas: rata-rata UJI -0.223R, untung di UJI 0/5
+   bb1.8 rsi7/30 close SL1.5 adx<25 htf=none warna=1
+      latih: n=173 (4.4/hr) WR 49.1% avg +0.035R PF 1.06 tot +6.0R maxSLberuntun 7 DD 9.5R | bagian +0.04 +0.03 +0.03
+      UJI  : n= 58 (4.5/hr) WR 37.9% avg -0.402R PF 0.40 tot -23.3R maxSLberuntun 6 DD 25.6R
+   bb2.2 rsi7/30 wick  SL2.0 adx<25 htf=slope50 warna=0
+      latih: n= 87 (2.2/hr) WR 50.6% avg +0.140R PF 1.29 tot +12.1R maxSLberuntun 5 DD 14.1R | bagian +0.36 +0.03 +0.24
+      UJI  : n= 48 (3.7/hr) WR 41.7% avg -0.297R PF 0.50 tot -14.3R maxSLberuntun 6 DD 15.2R
+   bb2.2 rsi7/30 close SL2.0 adx<25 htf=slope50 warna=0
+      latih: n= 60 (1.5/hr) WR 50.0% avg +0.138R PF 1.27 tot +8.3R maxSLberuntun 4 DD 13.7R | bagian +0.05 +0.03 +0.35
+      UJI  : n= 32 (2.5/hr) WR 46.9% avg -0.137R PF 0.75 tot -4.4R maxSLberuntun 3 DD 7.6R
+   bb2.2 rsi7/30 close SL2.0 adx<30 htf=slope50 warna=0
+      latih: n= 74 (1.9/hr) WR 48.6% avg +0.119R PF 1.23 tot +8.8R maxSLberuntun 4 DD 13.2R | bagian +0.28 +0.02 +0.21
+      UJI  : n= 50 (3.8/hr) WR 46.0% avg -0.094R PF 0.83 tot -4.7R maxSLberuntun 5 DD 7.4R
+   bb2.2 rsi7/30 wick  SL2.0 adx<30 htf=slope50 warna=0
+      latih: n=106 (2.7/hr) WR 48.1% avg +0.079R PF 1.16 tot +8.4R maxSLberuntun 5 DD 14.1R | bagian +0.36 +0.01 +0.09
+      UJI  : n= 67 (5.2/hr) WR 43.3% avg -0.186R PF 0.68 tot -12.5R maxSLberuntun 5 DD 13.3R
+   rata-rata SEMUA konfigurasi di UJI: -0.213R (positif 209/1617)
 
-===== TARGET ETH-USD 15m: 5760 candle, 45 hari =====
-A0 kripto live               [telat] latih -0.27 -0.57 -0.04 | UJI +0.747R n5 WR60% maxSL1 | SEMUA +0.033R 0.3/hr WR40% PF1.06 maxSL4 DD4.7R tot+0.5R
-A0 kripto live               [close] latih +0.09 -0.76 +0.27 | UJI +0.766R n6 WR67% maxSL1 | SEMUA +0.101R 0.5/hr WR52% PF1.24 maxSL5 DD5.5R tot+2.1R
-B0 xau-D                     [telat] latih +0.14 -0.15 -0.05 | UJI +0.007R n35 WR66% maxSL3 | SEMUA -0.009R 2.4/hr WR62% PF0.97 maxSL4 DD9.5R tot-1.0R
-B0 xau-D                     [close] latih +0.05 -0.12 +0.01 | UJI +0.050R n40 WR68% maxSL3 | SEMUA +0.005R 3.2/hr WR66% PF1.02 maxSL4 DD9.7R tot+0.7R
-C0 xau-E                     [telat] latih +0.42 -0.56 -0.01 | UJI +0.053R n21 WR67% maxSL2 | SEMUA -0.041R 1.1/hr WR57% PF0.88 maxSL3 DD6.9R tot-2.1R
-C0 xau-E                     [close] latih +0.22 -0.24 -0.07 | UJI +0.112R n24 WR71% maxSL2 | SEMUA -0.011R 1.5/hr WR65% PF0.96 maxSL3 DD7.3R tot-0.7R
-D0 E sl2.0                   [telat] latih +0.23 -0.57 -0.24 | UJI +0.048R n21 WR62% maxSL2 | SEMUA -0.125R 1.1/hr WR52% PF0.70 maxSL5 DD11.2R tot-6.2R
-D0 E sl2.0                   [close] latih +0.12 -0.26 -0.16 | UJI +0.116R n24 WR67% maxSL2 | SEMUA -0.054R 1.5/hr WR59% PF0.85 maxSL6 DD10.5R tot-3.7R
-E0 E sl1.5                   [telat] latih +0.12 -0.56 -0.35 | UJI -0.119R n21 WR48% maxSL2 | SEMUA -0.231R 1.1/hr WR42% PF0.60 maxSL5 DD14.2R tot-11.6R
-E0 E sl1.5                   [close] latih +0.09 -0.20 -0.27 | UJI +0.012R n25 WR56% maxSL2 | SEMUA -0.106R 1.6/hr WR53% PF0.77 maxSL6 DD12.3R tot-7.7R
-F0 slope50 adx25             [telat] latih +0.23 -0.49 -0.06 | UJI -0.048R n25 WR56% maxSL4 | SEMUA -0.093R 1.4/hr WR52% PF0.77 maxSL5 DD9.5R tot-5.7R
-F0 slope50 adx25             [close] latih +0.27 -0.19 -0.03 | UJI -0.014R n29 WR59% maxSL4 | SEMUA -0.018R 1.9/hr WR60% PF0.95 maxSL6 DD7.7R tot-1.5R
+-- XAU futures GC=F 5m (data Yahoo terlambat) entry telat 3 candle (15 menit): 2304 konfigurasi, 4 untung di semua 3 bagian (>=1.5 sinyal/hari)
+   12 teratas: rata-rata UJI -0.263R, untung di UJI 0/4
+   bb2.0 rsi7/25 close SL1.5 adx<30 htf=none warna=1
+      latih: n= 89 (2.3/hr) WR 50.6% avg +0.121R PF 1.24 tot +10.7R maxSLberuntun 4 DD 5.9R | bagian +0.17 +0.15 +0.04
+      UJI  : n= 37 (2.8/hr) WR 40.5% avg -0.197R PF 0.70 tot -7.3R maxSLberuntun 7 DD 11.8R
+   bb2.0 rsi7/25 wick  SL1.5 adx<30 htf=none warna=1
+      latih: n=101 (2.6/hr) WR 48.5% avg +0.066R PF 1.13 tot +6.7R maxSLberuntun 4 DD 7.3R | bagian +0.07 +0.09 +0.04
+      UJI  : n= 38 (2.9/hr) WR 39.5% avg -0.220R PF 0.67 tot -8.3R maxSLberuntun 7 DD 11.8R
+   bb2.2 rsi7/25 close SL1.5 adx<30 htf=none warna=0
+      latih: n= 86 (2.2/hr) WR 45.3% avg +0.072R PF 1.13 tot +6.2R maxSLberuntun 4 DD 8.8R | bagian +0.22 +0.03 +0.02
+      UJI  : n= 43 (3.3/hr) WR 34.9% avg -0.238R PF 0.66 tot -10.2R maxSLberuntun 7 DD 13.9R
+   bb1.8 rsi7/30 wick  SL1.5 adx<99 htf=slope50 warna=1
+      latih: n= 85 (2.2/hr) WR 47.1% avg +0.113R PF 1.22 tot +9.6R maxSLberuntun 8 DD 11.0R | bagian +0.28 +0.14 +0.02
+      UJI  : n= 48 (3.7/hr) WR 33.3% avg -0.396R PF 0.46 tot -19.0R maxSLberuntun 8 DD 19.9R
+   rata-rata SEMUA konfigurasi di UJI: -0.200R (positif 169/1403)
+   sumber PAXGUSDT: data-api.binance.vision (17280 candle)
 
-===== TARGET SOL-USD 15m: 5760 candle, 45 hari =====
-A0 kripto live               [telat] latih +0.00 -0.93 -0.21 | UJI +0.549R n8 WR62% maxSL1 | SEMUA +0.049R 0.3/hr WR47% PF1.11 maxSL2 DD5.2R tot+0.7R
-A0 kripto live               [close] latih +0.00 -0.95 +0.25 | UJI +0.604R n8 WR62% maxSL1 | SEMUA +0.209R 0.4/hr WR56% PF1.58 maxSL2 DD2.8R tot+3.8R
-B0 xau-D                     [telat] latih -0.09 +0.13 -0.00 | UJI +0.032R n38 WR58% maxSL3 | SEMUA +0.019R 2.7/hr WR62% PF1.06 maxSL5 DD8.4R tot+2.4R
-B0 xau-D                     [close] latih -0.05 +0.09 +0.07 | UJI -0.069R n50 WR58% maxSL4 | SEMUA +0.006R 3.7/hr WR67% PF1.02 maxSL4 DD8.5R tot+1.0R
-C0 xau-E                     [telat] latih -0.07 -0.00 -0.06 | UJI +0.129R n21 WR62% maxSL2 | SEMUA +0.028R 1.1/hr WR63% PF1.10 maxSL3 DD3.9R tot+1.4R
-C0 xau-E                     [close] latih +0.00 +0.08 +0.01 | UJI +0.003R n27 WR63% maxSL2 | SEMUA +0.017R 1.6/hr WR69% PF1.07 maxSL2 DD4.5R tot+1.2R
-D0 E sl2.0                   [telat] latih -0.01 +0.00 +0.03 | UJI +0.081R n21 WR57% maxSL2 | SEMUA +0.042R 1.1/hr WR61% PF1.13 maxSL4 DD4.4R tot+2.1R
-D0 E sl2.0                   [close] latih +0.08 +0.10 +0.07 | UJI -0.016R n27 WR59% maxSL2 | SEMUA +0.043R 1.6/hr WR68% PF1.16 maxSL2 DD4.4R tot+3.1R
-E0 E sl1.5                   [telat] latih +0.10 -0.34 -0.09 | UJI +0.048R n21 WR52% maxSL3 | SEMUA -0.055R 1.1/hr WR52% PF0.88 maxSL4 DD8.3R tot-2.7R
-E0 E sl1.5                   [close] latih +0.20 -0.09 +0.03 | UJI -0.042R n27 WR56% maxSL3 | SEMUA -0.005R 1.6/hr WR61% PF0.99 maxSL3 DD6.6R tot-0.4R
-F0 slope50 adx25             [telat] latih -0.21 +0.06 +0.10 | UJI -0.043R n25 WR52% maxSL2 | SEMUA -0.008R 1.4/hr WR58% PF0.98 maxSL4 DD5.7R tot-0.5R
-F0 slope50 adx25             [close] latih -0.06 +0.13 +0.11 | UJI -0.110R n32 WR53% maxSL3 | SEMUA +0.012R 1.9/hr WR64% PF1.04 maxSL4 DD7.3R tot+1.0R
+Binance PAXGUSDT 5m (jam bursa emas saja): 11717 candle
+   vs GC=F: 10832 pasangan, korelasi return 5m 0.97, selisih harga rata-rata +18.66
+
+===== PAXG 5m real-time (Binance PAXGUSDT): 11717 candle 5m, ~46 hari, biaya 0.40 USD/trade =====
+   ATR 5m rata-rata 4.24 USD
+
+-- PAXG 5m real-time (Binance PAXGUSDT) entry telat 1 candle (5 menit): 2304 konfigurasi, 19 untung di semua 3 bagian (>=1.5 sinyal/hari)
+   12 teratas: rata-rata UJI -0.080R, untung di UJI 2/12
+   bb2.2 rsi7/30 close SL1.5 adx<99 htf=none warna=1
+      latih: n=181 (5.2/hr) WR 43.1% avg +0.150R PF 1.23 tot +27.1R maxSLberuntun 8 DD 28.7R | bagian +0.28 +0.12 +0.09
+      UJI  : n= 71 (6.5/hr) WR 31.0% avg -0.118R PF 0.84 tot -8.4R maxSLberuntun 6 DD 21.9R
+   bb2.2 rsi7/25 close SL1.5 adx<99 htf=none warna=1
+      latih: n=149 (4.3/hr) WR 45.0% avg +0.229R PF 1.37 tot +34.1R maxSLberuntun 9 DD 19.1R | bagian +0.23 +0.38 +0.10
+      UJI  : n= 58 (5.3/hr) WR 31.0% avg -0.067R PF 0.91 tot -3.9R maxSLberuntun 7 DD 17.6R
+   bb2.0 rsi7/30 close SL1.5 adx<30 htf=none warna=1
+      latih: n=169 (4.8/hr) WR 48.5% avg +0.133R PF 1.22 tot +22.5R maxSLberuntun 6 DD 11.1R | bagian +0.13 +0.18 +0.09
+      UJI  : n= 62 (5.6/hr) WR 30.6% avg -0.208R PF 0.72 tot -12.9R maxSLberuntun 6 DD 19.4R
+   bb2.2 rsi7/30 wick  SL1.5 adx<99 htf=none warna=1
+      latih: n=212 (6.1/hr) WR 44.8% avg +0.170R PF 1.27 tot +36.1R maxSLberuntun 9 DD 23.9R | bagian +0.25 +0.23 +0.06
+      UJI  : n= 80 (7.3/hr) WR 30.0% avg -0.189R PF 0.75 tot -15.1R maxSLberuntun 7 DD 26.1R
+   bb2.2 rsi14/30 close SL1.5 adx<99 htf=none warna=0
+      latih: n=112 (3.2/hr) WR 42.0% avg +0.258R PF 1.40 tot +28.9R maxSLberuntun 6 DD 13.3R | bagian +0.24 +0.45 +0.07
+      UJI  : n= 40 (3.6/hr) WR 37.5% avg +0.233R PF 1.34 tot +9.3R maxSLberuntun 7 DD 12.7R
+   bb2.0 rsi7/25 wick  SL1.5 adx<30 htf=none warna=1
+      latih: n=132 (3.8/hr) WR 50.8% avg +0.162R PF 1.29 tot +21.4R maxSLberuntun 5 DD 10.5R | bagian +0.07 +0.34 +0.06
+      UJI  : n= 51 (4.6/hr) WR 29.4% avg -0.186R PF 0.76 tot -9.5R maxSLberuntun 9 DD 16.4R
+   bb2.2 rsi7/25 wick  SL1.5 adx<99 htf=none warna=1
+      latih: n=162 (4.6/hr) WR 44.4% avg +0.219R PF 1.36 tot +35.5R maxSLberuntun 8 DD 18.1R | bagian +0.16 +0.46 +0.05
+      UJI  : n= 61 (5.5/hr) WR 29.5% avg -0.122R PF 0.84 tot -7.4R maxSLberuntun 7 DD 19.8R
+   bb2.2 rsi7/30 close SL1.5 adx<99 htf=none warna=0
+      latih: n=229 (6.5/hr) WR 41.5% avg +0.070R PF 1.11 tot +16.0R maxSLberuntun 10 DD 29.6R | bagian +0.12 +0.04 +0.06
+      UJI  : n= 82 (7.5/hr) WR 32.9% avg -0.108R PF 0.85 tot -8.8R maxSLberuntun 8 DD 22.2R
+   bb2.2 rsi7/25 close SL1.5 adx<99 htf=none warna=0
+      latih: n=187 (5.3/hr) WR 42.8% avg +0.143R PF 1.23 tot +26.7R maxSLberuntun 9 DD 18.7R | bagian +0.04 +0.27 +0.11
+      UJI  : n= 68 (6.2/hr) WR 32.4% avg -0.075R PF 0.90 tot -5.1R maxSLberuntun 8 DD 18.6R
+   bb2.2 rsi7/25 wick  SL2.5 adx<30 htf=none warna=0
+      latih: n=162 (4.6/hr) WR 50.0% avg +0.087R PF 1.19 tot +14.0R maxSLberuntun 4 DD 8.5R | bagian +0.17 +0.04 +0.06
+      UJI  : n= 53 (4.8/hr) WR 41.5% avg -0.009R PF 0.99 tot -0.5R maxSLberuntun 7 DD 10.6R
+   bb2.0 rsi7/25 close SL1.5 adx<30 htf=none warna=1
+      latih: n=128 (3.7/hr) WR 50.8% avg +0.151R PF 1.27 tot +19.3R maxSLberuntun 5 DD 13.9R | bagian +0.03 +0.28 +0.12
+      UJI  : n= 47 (4.3/hr) WR 27.7% avg -0.189R PF 0.76 tot -8.9R maxSLberuntun 9 DD 16.4R
+   bb2.2 rsi14/30 wick  SL2.5 adx<99 htf=none warna=0
+      latih: n=136 (3.9/hr) WR 47.8% avg +0.059R PF 1.12 tot +8.0R maxSLberuntun 5 DD 9.7R | bagian +0.11 +0.04 +0.03
+      UJI  : n= 47 (4.3/hr) WR 48.9% avg +0.075R PF 1.14 tot +3.5R maxSLberuntun 5 DD 6.7R
+   rata-rata SEMUA konfigurasi di UJI: -0.237R (positif 269/1437)
+
+-- PAXG 5m real-time (Binance PAXGUSDT) entry telat 2 candle (10 menit): 2304 konfigurasi, 11 untung di semua 3 bagian (>=1.5 sinyal/hari)
+   12 teratas: rata-rata UJI -0.199R, untung di UJI 1/11
+   bb2.0 rsi7/25 wick  SL2.0 adx<30 htf=none warna=1
+      latih: n=102 (2.9/hr) WR 52.9% avg +0.262R PF 1.55 tot +26.7R maxSLberuntun 4 DD 6.8R | bagian +0.24 +0.19 +0.36
+      UJI  : n= 46 (4.2/hr) WR 37.0% avg -0.212R PF 0.69 tot -9.8R maxSLberuntun 9 DD 11.5R
+   bb2.0 rsi7/30 wick  SL2.0 adx<30 htf=none warna=1
+      latih: n=152 (4.3/hr) WR 48.7% avg +0.100R PF 1.19 tot +15.2R maxSLberuntun 5 DD 9.4R | bagian +0.10 +0.13 +0.07
+      UJI  : n= 63 (5.7/hr) WR 39.7% avg -0.272R PF 0.61 tot -17.1R maxSLberuntun 8 DD 19.3R
+   bb2.2 rsi7/25 close SL2.0 adx<30 htf=none warna=0
+      latih: n=100 (2.9/hr) WR 48.0% avg +0.114R PF 1.21 tot +11.4R maxSLberuntun 5 DD 12.5R | bagian +0.08 +0.08 +0.18
+      UJI  : n= 38 (3.5/hr) WR 39.5% avg -0.161R PF 0.76 tot -6.1R maxSLberuntun 5 DD 9.2R
+   bb1.8 rsi7/25 close SL2.0 adx<99 htf=none warna=1
+      latih: n=187 (5.3/hr) WR 47.1% avg +0.091R PF 1.17 tot +17.0R maxSLberuntun 7 DD 10.8R | bagian +0.05 +0.14 +0.09
+      UJI  : n= 77 (7.0/hr) WR 40.3% avg -0.106R PF 0.83 tot -8.2R maxSLberuntun 6 DD 10.3R
+   bb2.2 rsi7/30 wick  SL2.0 adx<30 htf=none warna=1
+      latih: n=129 (3.7/hr) WR 47.3% avg +0.135R PF 1.25 tot +17.5R maxSLberuntun 5 DD 11.5R | bagian +0.06 +0.09 +0.25
+      UJI  : n= 48 (4.4/hr) WR 35.4% avg -0.312R PF 0.56 tot -15.0R maxSLberuntun 6 DD 17.2R
+   bb1.8 rsi7/25 wick  SL2.0 adx<99 htf=none warna=1
+      latih: n=200 (5.7/hr) WR 47.0% avg +0.075R PF 1.14 tot +15.1R maxSLberuntun 9 DD 13.6R | bagian +0.05 +0.10 +0.08
+      UJI  : n= 83 (7.5/hr) WR 38.6% avg -0.155R PF 0.76 tot -12.8R maxSLberuntun 6 DD 15.6R
+   bb2.2 rsi7/25 wick  SL2.0 adx<30 htf=none warna=0
+      latih: n=124 (3.5/hr) WR 46.8% avg +0.072R PF 1.14 tot +9.0R maxSLberuntun 5 DD 11.5R | bagian +0.07 +0.10 +0.04
+      UJI  : n= 44 (4.0/hr) WR 34.1% avg -0.255R PF 0.64 tot -11.2R maxSLberuntun 6 DD 13.2R
+   bb2.0 rsi7/25 wick  SL2.0 adx<99 htf=none warna=1
+      latih: n=173 (4.9/hr) WR 48.0% avg +0.137R PF 1.26 tot +23.6R maxSLberuntun 6 DD 11.1R | bagian +0.01 +0.29 +0.10
+      UJI  : n= 75 (6.8/hr) WR 37.3% avg -0.131R PF 0.80 tot -9.8R maxSLberuntun 9 DD 12.9R
+   bb1.8 rsi7/30 close SL2.0 adx<30 htf=none warna=1
+      latih: n=166 (4.7/hr) WR 48.2% avg +0.062R PF 1.11 tot +10.3R maxSLberuntun 7 DD 10.1R | bagian +0.09 +0.08 +0.01
+      UJI  : n= 70 (6.4/hr) WR 37.1% avg -0.340R PF 0.51 tot -23.8R maxSLberuntun 9 DD 26.0R
+   bb2.2 rsi7/25 close SL3.0 adx<30 htf=none warna=0
+      latih: n=109 (3.1/hr) WR 52.3% avg +0.020R PF 1.05 tot +2.2R maxSLberuntun 4 DD 5.7R | bagian +0.03 +0.03 +0.00
+      UJI  : n= 42 (3.8/hr) WR 50.0% avg +0.100R PF 1.20 tot +4.2R maxSLberuntun 4 DD 6.1R
+   bb2.2 rsi7/30 close SL1.5 adx<30 htf=none warna=1
+      latih: n= 98 (2.8/hr) WR 43.9% avg +0.026R PF 1.04 tot +2.6R maxSLberuntun 8 DD 11.5R | bagian +0.03 +0.05 +0.00
+      UJI  : n= 41 (3.7/hr) WR 29.3% avg -0.345R PF 0.56 tot -14.2R maxSLberuntun 8 DD 16.0R
+   rata-rata SEMUA konfigurasi di UJI: -0.285R (positif 183/1392)
+cek Kraken PAXGUSD: OK
+cek Swissquote XAU: OK
