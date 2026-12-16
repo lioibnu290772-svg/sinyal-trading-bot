@@ -378,24 +378,75 @@ def rekap_live():
             p("   " + line)
 
 
+def uji_target(nama, c, biaya, daftar, cd_default=2):
+    """Bandingkan beberapa konfigurasi tertentu: per bagian waktu, data UJI, sinyal/hari, SL beruntun."""
+    ft = htf_features(c)
+    t0, t1 = c[0][0], c[-1][0]
+    t_hold = t0 + (t1 - t0) * 0.75
+    batas = [t0 + (t_hold - t0) * k / 3 for k in range(4)]
+    def hari_di(a, b):
+        return max(1, len({time.strftime("%Y-%m-%d", time.gmtime(x[0] + 7 * 3600)) for x in c
+                           if a <= x[0] < b and time.gmtime(x[0] + 7 * 3600).tm_wday < 5}))
+    hf = [hari_di(batas[k], batas[k + 1]) for k in range(3)]
+    hh = hari_di(t_hold, t1 + 1)
+    p(f"\n===== TARGET {nama}: {len(c)} candle, {sum(hf) + hh} hari =====")
+    cache = {}
+    for label, k in daftar:
+        kk = (k["bb"], k["rsi"], k["os"], k["mode"])
+        if kk not in cache:
+            cache[kk] = kandidat(c, *kk)
+        cands = cache[kk]
+        for em in ("telat", "close"):
+            outc = {s_["i"]: hasil(c, s_, k["sl"], em, biaya) for s_ in cands}
+            f = dict(adx=k["adx"], htf=k["htf"], warna=k["warna"], sesi=k.get("sesi", "all"))
+            dip = simulasi(c, cands, outc, f, k.get("cd", cd_default), k.get("streak"), ft)
+            folds = [metrik([x for x in dip if batas[j] <= x[0] < batas[j + 1]], hf[j]) for j in range(3)]
+            hold = metrik([x for x in dip if x[0] >= t_hold], hh)
+            semua = metrik(dip, sum(hf) + hh)
+            lat = " ".join("%+.2f" % f_["avg"] for f_ in folds)
+            p(f"{label:28s} [{em:5s}] latih {lat} | "
+              f"UJI {hold['avg']:+.3f}R n{hold['n']} WR{hold['wr']:.0f}% maxSL{hold['maxL']} | "
+              f"SEMUA {semua['avg']:+.3f}R {semua['per_hari']:.1f}/hr WR{semua['wr']:.0f}% PF{semua['pf']:.2f} "
+              f"maxSL{semua['maxL']} DD{semua['dd']:.1f}R tot{semua['total']:+.1f}R")
+
+
 def main():
-    p("Riset dijalankan " + time.strftime("%d %b %Y %H:%M", time.gmtime(time.time() + 7 * 3600)) + " WIB")
-    try:
-        rekap_live()
-    except Exception as e:
-        p("rekap live gagal:", e)
+    p("Riset TARGET dijalankan " + time.strftime("%d %b %Y %H:%M", time.gmtime(time.time() + 7 * 3600)) + " WIB")
+    base = dict(bb=1.8, rsi=7, os=30, mode="wick", sl=2.0, adx=30, htf="none", warna=0)
+    def v(**kw):
+        d = dict(base); d.update(kw); return d
+    xau = [
+        ("A live sekarang", v()),
+        ("B adx25", v(adx=25)),
+        ("C adx25 sl2.5", v(adx=25, sl=2.5)),
+        ("D C+konfirmasi candle", v(adx=25, sl=2.5, warna=1)),
+        ("E D+slope50", v(adx=25, sl=2.5, warna=1, htf="slope50")),
+        ("F D+anti_ekstrem", v(adx=25, sl=2.5, warna=1, htf="anti_ekstrem")),
+        ("G C+slope50", v(adx=25, sl=2.5, htf="slope50")),
+        ("H E+jeda2SL", v(adx=25, sl=2.5, warna=1, htf="slope50", streak=(2, 16))),
+        ("I E+tanpa_us_buka", v(adx=25, sl=2.5, warna=1, htf="slope50", sesi="tanpa_us_buka")),
+        ("J D bb2.0", v(adx=25, sl=2.5, warna=1, bb=2.0)),
+        ("K E bb2.0", v(adx=25, sl=2.5, warna=1, htf="slope50", bb=2.0)),
+        ("L C+rsi1h", v(adx=25, sl=2.5, htf="rsi1h")),
+        ("M E sl2.0", v(adx=25, sl=2.0, warna=1, htf="slope50")),
+        ("N G adx30", v(adx=30, sl=2.5, htf="slope50")),
+        ("O slope50 saja", v(htf="slope50")),
+        ("P D+slope50 adx30", v(adx=30, sl=2.5, warna=1, htf="slope50")),
+    ]
     c = yahoo_15m_60d()
-    p(f"\nData XAU (GC=F 15m): {len(c)} candle, {time.strftime('%d/%m', time.gmtime(c[0][0]))} - {time.strftime('%d/%m', time.gmtime(c[-1][0]))}")
-    t = time.time()
-    hs, hari = grid("XAUUSD 15m", c, biaya=0.40)
-    p(f"(grid selesai {time.time() - t:.0f} detik)")
-    laporan("XAUUSD 15m", hs, hari)
+    uji_target("XAUUSD 15m", c, 0.40, xau)
+    kripto = [
+        ("A0 kripto live", dict(bb=2.0, rsi=14, os=30, mode="close", sl=1.5, adx=25, htf="rsi1h", warna=0, cd=4)),
+        ("B0 xau-D", v(adx=25, sl=2.5, warna=1)),
+        ("C0 xau-E", v(adx=25, sl=2.5, warna=1, htf="slope50")),
+        ("D0 E sl2.0", v(adx=25, sl=2.0, warna=1, htf="slope50")),
+        ("E0 E sl1.5", v(adx=25, sl=1.5, warna=1, htf="slope50")),
+        ("F0 slope50 adx25", v(adx=25, sl=2.0, htf="slope50")),
+    ]
     for sym in ("BTC-USD", "ETH-USD", "SOL-USD"):
         try:
             cc = coinbase_15m(sym)
-            px = cc[-1][4]
-            hs2, hari2 = grid(sym, cc, biaya=px * 0.0006, kecil=True)
-            laporan(f"{sym} 15m (grid kecil)", hs2, hari2, min_hari=0.7, max_hari=6)
+            uji_target(sym + " 15m", cc, cc[-1][4] * 0.0006, kripto)
         except Exception as e:
             p(sym, "gagal:", e)
     open("riset_hasil.txt", "w").write("\n".join(OUT) + "\n")
