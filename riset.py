@@ -68,6 +68,7 @@ def ema(x, n):
 
 
 STEP = 900   # detik per candle sinyal (900 = 15m, 300 = 5m)
+TP_FRAC = 1.0   # TP = sekian bagian jarak entry ke tengah band
 
 
 def htf_features(c):
@@ -140,9 +141,9 @@ def hasil(c, s, sl_mult, entry_mode, biaya, horizon=16, tunda=1):
     i, d = s["i"], s["side"]
     e0 = s["cl"]
     sl = e0 - d * sl_mult * s["atr"]
-    tp = s["tp"]
-    if (tp - e0) * d <= 0.2 * abs(e0 - sl):
+    if (s["tp"] - e0) * d <= 0.2 * abs(e0 - sl):
         return None
+    tp = e0 + (s["tp"] - e0) * TP_FRAC
     start = i + 1
     e = e0
     if entry_mode == "telat":
@@ -573,38 +574,36 @@ def korelasi(a, b):
 
 
 def main():
-    p("Riset 5m dijalankan " + time.strftime("%d %b %Y %H:%M", time.gmtime(time.time() + 7 * 3600)) + " WIB")
-    gc = []
-    try:
-        gc = yahoo_5m_60d()
-        p(f"GC=F 5m Yahoo: {len(gc)} candle")
-    except Exception as e:
-        p("GC=F 5m gagal:", e)
-    # Yahoo terlambat ~10 menit + jeda 3 menit + jadwal 5 menit -> entry live telat ~3 candle 5m
-    if gc:
-        riset_5m("XAU futures GC=F 5m (data Yahoo terlambat)", gc, 0.40, [1, 3])
-    pax = binance_5m()
-    sumber = "Binance PAXGUSDT"
-    if not pax:
-        pax = coinbase_5m()
-        sumber = "Coinbase PAXG-USD"
-    if pax:
-        pax = jam_bursa(pax)
-        p(f"\n{sumber} 5m (jam bursa emas saja): {len(pax)} candle")
-        if gc:
-            p("   vs GC=F: " + korelasi(gc, pax))
-        # data real-time: telat 1 candle (jadwal tiap 1-2 menit) atau 2 candle (jadwal 5 menit)
-        riset_5m(f"PAXG 5m real-time ({sumber})", pax, 0.40, [1, 2])
-    else:
-        p("PAXG tidak bisa diambil dari Binance maupun Coinbase")
-    # cek sumber live ringan
-    for nama, url in (("Kraken PAXGUSD", "https://api.kraken.com/0/public/OHLC?pair=PAXGUSD&interval=5"),
-                      ("Swissquote XAU", "https://forex-data-feed.swissquote.com/public-quotes/bboquotes/instrument/XAU/USD")):
-        try:
-            d = S.http_json(url, tries=1)
-            p(f"cek {nama}: OK")
-        except Exception as e:
-            p(f"cek {nama}: gagal {e}")
+    global TP_FRAC, STEP
+    p("Riset TP tipis XAU 15m dijalankan " + time.strftime("%d %b %Y %H:%M", time.gmtime(time.time() + 7 * 3600)) + " WIB")
+    STEP = 900
+    c = yahoo_15m_60d()
+    ft = htf_features(c)
+    t0, t1 = c[0][0], c[-1][0]
+    t_hold = t0 + (t1 - t0) * 0.75
+    hari = len({time.strftime("%Y-%m-%d", time.gmtime(x[0] + 7 * 3600)) for x in c if time.gmtime(x[0] + 7 * 3600).tm_wday < 5})
+    hh = max(1, len({time.strftime("%Y-%m-%d", time.gmtime(x[0] + 7 * 3600)) for x in c
+                     if x[0] >= t_hold and time.gmtime(x[0] + 7 * 3600).tm_wday < 5}))
+    p(f"{len(c)} candle 15m, {hari} hari bursa, biaya 0.40 USD/trade, entry telat 1 candle (seperti live)")
+    cands = kandidat(c, 1.8, 7, 30, "wick")
+    f = dict(adx=30, htf="slope50", warna=0, sesi="all")      # = aturan live Kualitas A
+    per = {}
+    for frac in (0.4, 0.5, 0.6, 0.75, 1.0):
+        TP_FRAC = frac
+        outc = {s_["i"]: hasil(c, s_, 2.0, "telat", 0.40) for s_ in cands}
+        dip = simulasi(c, cands, outc, f, 2, None, ft)
+        per[frac] = dict(dip)
+        m = metrik(dip, hari); u = metrik([x for x in dip if x[0] >= t_hold], hh)
+        p(f"TP {int(frac * 100):3d}% jarak ke tengah band: SEMUA {fmt_m(m)}")
+        p(f"                                   UJI  {fmt_m(u)}")
+    for a_, b_ in ((0.5, 1.0), (0.6, 1.0), (0.4, 1.0)):
+        ts = sorted(set(per[a_]) & set(per[b_]))
+        dip = [(t, 0.5 * per[a_][t] + 0.5 * per[b_][t]) for t in ts]
+        m = metrik(dip, hari); u = metrik([x for x in dip if x[0] >= t_hold], hh)
+        p(f"SPLIT 1/2 lot di TP{int(a_ * 100)}% + 1/2 lot di TP100%: SEMUA {fmt_m(m)}")
+        p(f"                                   UJI  {fmt_m(u)}")
+        wr_cepat = sum(1 for t in ts if per[a_][t] > 0) / max(1, len(ts)) * 100
+        p(f"   peluang minimal TP cepat kena: {wr_cepat:.0f}%")
     open("riset_hasil.txt", "w").write("\n".join(OUT) + "\n")
 
 
