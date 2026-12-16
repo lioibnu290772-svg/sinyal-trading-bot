@@ -50,7 +50,7 @@ PROFIL = {
     #   melawan tren 1 jam : ~1.7/hari, hasil ~impas                              -> KUALITAS B (opsional)
     # Tren 1 jam = kemiringan EMA50 pada chart 1 jam (5 candle terakhir).
     ("GC=F", "15m"): dict(bb=1.8, rsi_len=7, os=30, adx=30, htf=False, mode="wick", sl=2.0, cd=2,
-                          kelas=True, nama="XAU 15m"),
+                          kelas=True, hanya_a=True, nama="XAU 15m"),   # 16 Des: hanya Kualitas A yang dikirim
 }
 
 
@@ -941,7 +941,7 @@ def alasan_tidak_ada(c, htf_c, tf, pf, off=None):
     else:
         kurang.append(f"ADX {ax:.0f} (trending kuat, batas < {pf['adx']})")
     if not kurang:
-        kurang.append("TP terlalu dekat dengan entry / sinyal sudah terkirim sebelumnya")
+        kurang.append("pola ada tapi melawan tren 1 jam (hanya Kualitas A yang dikirim), atau TP terlalu dekat / sudah terkirim")
     harga = fmt(p - (off or 0))
     return f"  {tf} ({harga}) calon {sisi}: belum karena " + "; ".join(kurang) + (f". Sudah: " + ", ".join(ok) if ok else "")
 
