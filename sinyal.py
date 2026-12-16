@@ -57,6 +57,7 @@ PROFIL = {
 def profil(sym, tf):
     return PROFIL.get((sym, tf), PROFIL_DEFAULT)
 CEK_BAR_TERAKHIR = 2               # cek 2 bar tertutup terakhir (jaga2 jadwal telat)
+TP_CEPAT = 0.6                     # TP cepat = 60% jarak close candle sinyal ke TP (riset 16 Des: WR ~73%)
 BATAS_TELAT = 30 * 60              # sinyal otomatis hanya dikirim maks 30 menit setelah candle tutup
 MAKS_KEJAR = 0.40                  # jangan kirim kalau harga live sudah bergerak >40% dari entry ke TP
 BATAS_CEK_ULANG = 45 * 60          # sinyal terkirim dicek ulang validitasnya selama 45 menit
@@ -329,7 +330,7 @@ def perubahan_harian(sym):
     return akhir, akhir - kemarin
 
 
-def analisa_pasar(state=None):
+def analisa_pasar(state=None, label=""):
     """Analisa harian XAUUSD: harga, tren multi-timeframe, level kunci, faktor penggerak, kalender & berita."""
     if state is not None or not KALENDER:
         kalender_usd(state)
@@ -364,7 +365,7 @@ def analisa_pasar(state=None):
     else:
         bias = "CAMPURAN / sideways (timeframe tidak searah)"
     arah_a = "BUY" if m1 > 0 else "SELL"
-    baris = [f"🧭 ANALISA XAUUSD · {jam_wib(time.time())} WIB", ""]
+    baris = [f"🧭 ANALISA XAUUSD · {jam_wib(time.time())} WIB" + (f" ({label})" if label else ""), ""]
     baris.append(f"Harga spot: {fmt(harga)} ({'+' if ubah >= 0 else ''}{ubah:.2f} / {ubah / C * 100:+.2f}% vs penutupan kemarin)")
     baris.append(f"Kemarin: High {fmt(H)} · Low {fmt(L)} · Close {fmt(C)} | Rata-rata gerak harian (ATR) ±{atr_d:.0f} USD")
     baris.append("")
@@ -413,27 +414,74 @@ def analisa_pasar(state=None):
     return "\n".join(baris)
 
 
+SLOT_ANALISA = [(7, 0, "pagi", "sesi Asia"), (13, 0, "siang", "tengah hari"),
+                (15, 0, "london", "pembukaan London"), (19, 30, "newyork", "jelang New York")]
+
+
 def slot_analisa(state):
-    """Kirim analisa otomatis jam 07:00 & 19:00 WIB (Senin-Jumat; Sabtu pagi pasar sudah tutup)."""
+    """Analisa otomatis 07:00, 13:00, 15:00 & 19:30 WIB (Senin-Jumat). Slot yang terlewat tidak dikirim dobel."""
     wib = time.gmtime(time.time() + 7 * 3600)
     if wib.tm_wday >= 5:              # Sabtu & Minggu
         return False
+    menit = wib.tm_hour * 60 + wib.tm_min
     slot = None
-    if wib.tm_hour >= 19:
-        slot = "malam"
-    elif wib.tm_hour >= 7:
-        slot = "pagi"
-    if not slot:
+    for hh, mm, nama, label in SLOT_ANALISA:
+        if menit >= hh * 60 + mm:
+            slot = (nama, label)
+    if not slot or menit > 23 * 60:
         return False
-    kunci = time.strftime("%Y-%m-%d", wib) + "-" + slot
+    kunci = time.strftime("%Y-%m-%d", wib) + "-" + slot[0]
     if state.get("analisa_terakhir") == kunci:
         return False
     try:
-        kirim(analisa_pasar(state))
+        kirim(analisa_pasar(state, slot[1]))
     except Exception as e:
         print("Analisa gagal:", e)
         return False
     state["analisa_terakhir"] = kunci
+    return True
+
+
+def cek_siap(state, c, htf_c, pf, off):
+    """Peringatan SIAP-SIAP: harga mendekati band searah tren 1 jam, calon sinyal Kualitas A. Bukan sinyal entry."""
+    if len(c) < 60 or len(htf_c) < 60 or berita_diblok():
+        return False
+    cl = [x[4] for x in c]; h = [x[2] for x in c]; l = [x[3] for x in c]
+    basis = sma(cl, BB_LEN)[-1]; sd = stdev(cl, BB_LEN)[-1]
+    up, lo = basis + pf["bb"] * sd, basis - pf["bb"] * sd
+    r = rsi(cl, pf["rsi_len"])[-1]; ax = adx(h, l, cl, ADX_LEN)[-1]
+    e = ema([x[4] for x in htf_c], 50); slope = e[-1] - e[-6]
+    p = cl[-1]
+    pos = (p - lo) / (up - lo) * 100 if up > lo else 50
+    side = None
+    if slope > 0 and pos <= 15 and r <= 38:
+        side = "BUY"
+    elif slope < 0 and pos >= 85 and r >= 62:
+        side = "SELL"
+    if not side or ax >= pf["adx"]:
+        return False
+    key = "siap|" + side
+    if time.time() - state.get(key, 0) < 2 * 3600:          # maks 1 peringatan per arah tiap 2 jam
+        return False
+    if state.get("GC=F|15m", 0) >= c[-1][0] - 2 * 900:      # sinyal baru saja terkirim
+        return False
+    o = off or 0
+    band = lo if side == "BUY" else up
+    jam = time.strftime("%H:%M", time.gmtime(c[-1][0] + 900 + 7 * 3600))
+    teks = (f"\U0001f440 SIAP-SIAP {side} XAUUSD (15m) \u00b7 candle {jam} WIB\n\n"
+            f"Harga {fmt(p - o)} sudah {'dekat / di bawah band bawah' if side == 'BUY' else 'dekat / di atas band atas'} "
+            f"({fmt(band - o)}), RSI({pf['rsi_len']}) {r:.0f}, tren 1 jam {'naik' if side == 'BUY' else 'turun'}, "
+            f"ADX {ax:.0f}.\n"
+            f"Ini BELUM sinyal entry. Sinyal \u2b50 Kualitas A muncul kalau candle 15m berikutnya ditutup "
+            f"kembali ke dalam band {'dengan RSI sempat < ' + str(pf['os']) if side == 'BUY' else 'dengan RSI sempat > ' + str(100 - pf['os'])}. "
+            f"Kalau dalam \u00b11 jam tidak muncul sinyal, abaikan peringatan ini.")
+    try:
+        kirim(teks + peringatan_berita())
+    except Exception as e:
+        print("Kirim siap-siap gagal:", e)
+        return False
+    state[key] = int(time.time())
+    print("Siap-siap:", side)
     return True
 
 
@@ -658,6 +706,9 @@ def pesan(nama, tf, s, off=None, pf=None):
     entry = live if live is not None else s["entry"]
     rr = abs(s["tp1"] - entry) / abs(entry - s["sl"]) if entry != s["sl"] else 0
     jelas += f" TP di tengah band (R:R {rr:.2f}), SL {pf['sl']}x ATR dari harga close candle sinyal."
+    if kelas == "A":
+        jelas += (f" Profit tipis: tutup setengah lot di TP cepat, sisanya biarkan ke TP. Kalau cuma pakai 0.01 lot, "
+                  f"pilih salah satu: TP cepat (lebih sering kena) atau TP penuh (untung lebih besar).")
     if nama == "XAUUSD" and tf == "15m":
         jelas += (" Backtest 53 hari: Kualitas A ±68% kena TP lebih dulu (SL beruntun maks 2). "
                   "Kalau 4 jam belum kena TP/SL, pertimbangkan tutup.")
@@ -675,6 +726,8 @@ def pesan(nama, tf, s, off=None, pf=None):
             + (f"{label}\n" if label else "") +
             f"\n{jelas}\n\n"
             f"{baris_entry}"
+            + (f"TP cepat: {fmt(s['entry'] + TP_CEPAT * (s['tp1'] - s['entry']))} "
+               f"(\u00b1{int(TP_CEPAT * 100)}% jalan ke TP, backtest \u00b173% kena)\n" if s.get("kelas") == "A" else "") +
             f"TP: {fmt(s['tp1'])} (lanjutan {fmt(s['tp2'])})\n"
             f"SL: {fmt(s['sl'])}\n"
             f"{catatan}\n"
@@ -1251,6 +1304,7 @@ def main():
         berubah = True
     if state.get("tg_offset", 0) != off_lama:
         berubah = True
+    siap_data = None
     for nama, (src, sym) in ASET.items():
         data_1h = None
         off = "belum"
@@ -1272,6 +1326,8 @@ def main():
                     semua_t = {x["t"] for x in cari_sinyal(c, htf_c, pf, semua=True)}
                     if cek_validitas(state, sym, tf, c, semua_t, nama, htf_c, pf):
                         berubah = True
+                if tf == "15m" and pf.get("hanya_a"):
+                    siap_data = (c, htf_c, pf, None if off == "belum" else off)
                 for s in cari_sinyal(c, htf_c, pf):
                     key = f"{sym}|{tf}"
                     last = state.get(key, 0)
@@ -1327,6 +1383,12 @@ def main():
             except Exception as e:  # satu aset gagal tidak menghentikan yang lain
                 error.append(f"{nama} {tf}: {e}")
     tulis_file_ea(state)   # selalu ada file untuk EA (juga memangkas entri > 48 jam)
+    if siap_data:
+        try:
+            if cek_siap(state, *siap_data):
+                berubah = True
+        except Exception as e:
+            print("Cek siap-siap gagal:", e)
     if SPOT_SAMPEL != state.get("spot_xau", []):
         state["spot_xau"] = SPOT_SAMPEL[-60:]
         berubah = True
