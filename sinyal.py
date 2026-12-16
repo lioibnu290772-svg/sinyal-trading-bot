@@ -28,6 +28,13 @@ ASET = {
     "SOLUSD": ("coinbase", "SOL-USD"),
 }
 TIMEFRAME = ["15m", "1h"]          # timeframe sinyal
+# Timeframe yang dikirim otomatis per aset (default: TIMEFRAME). Riset 16 Des 2026 (45 hari Coinbase):
+# ETH & SOL 15m tidak punya keunggulan (hasil ~impas / negatif setelah biaya) -> hanya 1h.
+TF_ASET = {"ETHUSD": ["1h"], "SOLUSD": ["1h"]}
+
+
+def tf_aset(nama):
+    return TF_ASET.get(nama, TIMEFRAME)
 HTF = {"15m": "1h", "1h": "4h"}    # timeframe konfirmasi
 BB_LEN, BB_MULT = 20, 2.0
 RSI_LEN, RSI_OS, RSI_OB = 14, 30, 70
@@ -39,17 +46,25 @@ COOLDOWN_BAR = 4
 PROFIL_DEFAULT = dict(bb=BB_MULT, rsi_len=RSI_LEN, os=RSI_OS, adx=ADX_MAX, htf=True,
                       mode="close", sl=SL_ATR, cd=COOLDOWN_BAR, nama="MR ketat")
 PROFIL = {
-    # XAUUSD 15m: hasil backtest 62 hari GC=F 15m (Sep-Des 2026) -> ~3 sinyal/hari,
-    # winrate 64%, expectancy +0.09R/trade setelah spread, konsisten di periode awal & akhir.
-    ("GC=F", "15m"): dict(bb=1.8, rsi_len=7, os=30, adx=30, htf=False,
-                          mode="wick", sl=2.0, cd=2, nama="XAU 15m (backtest)"),
+    # XAUUSD 15m - riset 16 Des 2026 (53 hari GC=F 15m, candle lengkap, entry telat 1 candle seperti live):
+    #   semua sinyal       : ~2.9/hari, WR 59%, +0.18R/trade, SL beruntun maks 5
+    #   searah tren 1 jam  : ~1.2/hari, WR 68%, +0.39R/trade, SL beruntun maks 2  -> KUALITAS A
+    #   melawan tren 1 jam : ~1.7/hari, hasil ~impas                              -> KUALITAS B (opsional)
+    # Tren 1 jam = kemiringan EMA50 pada chart 1 jam (5 candle terakhir).
+    ("GC=F", "15m"): dict(bb=1.8, rsi_len=7, os=30, adx=30, htf=False, mode="wick", sl=2.0, cd=2,
+                          kelas=True, nama="XAU 15m"),
+    # BTC 15m - riset 45 hari Coinbase: hanya sinyal searah tren 1 jam + candle konfirmasi yang untung
+    # (~1/hari, WR 70%, +0.36R/trade). Sinyal kualitas B tidak dikirim.
+    ("BTC-USD", "15m"): dict(bb=1.8, rsi_len=7, os=30, adx=25, htf=False, mode="wick", sl=2.0, cd=2,
+                             kelas=True, hanya_a=True, warna=True, nama="BTC 15m"),
 }
 
 
 def profil(sym, tf):
     return PROFIL.get((sym, tf), PROFIL_DEFAULT)
 CEK_BAR_TERAKHIR = 2               # cek 2 bar tertutup terakhir (jaga2 jadwal telat)
-BATAS_TELAT = 20 * 60              # sinyal otomatis hanya dikirim maks 20 menit setelah candle tutup
+BATAS_TELAT = 30 * 60              # sinyal otomatis hanya dikirim maks 30 menit setelah candle tutup
+MAKS_KEJAR = 0.40                  # jangan kirim kalau harga live sudah bergerak >40% dari entry ke TP
 BATAS_CEK_ULANG = 3 * 3600         # sinyal terkirim dicek ulang validitasnya selama 3 jam
 STATE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "state.json")
 UA = "Mozilla/5.0 (sinyal-bot; +github actions)"
@@ -84,11 +99,16 @@ def candles_yahoo(sym, tf):
     r = d["chart"]["result"][0]
     q = r["indicators"]["quote"][0]
     step = TF_DETIK[tf]
+    # Data futures Yahoo TERLAMBAT ~10 menit. Candle baru dianggap lengkap kalau data terakhir Yahoo
+    # (regularMarketTime) sudah melewati jam tutup candle itu.
+    data_sampai = int(r["meta"].get("regularMarketTime") or time.time())
     out = []
     for t, o, h, l, c in zip(r["timestamp"], q["open"], q["high"], q["low"], q["close"]):
         if None in (o, h, l, c):
             continue
         if int(t) % step:      # buang "tick" terakhir Yahoo yang jamnya tidak pas (bukan candle)
+            continue
+        if int(t) + step > data_sampai:   # candle belum lengkap (data masih terlambat)
             continue
         out.append((int(t), float(o), float(h), float(l), float(c)))
     return out
@@ -100,6 +120,23 @@ def candles_coinbase(sym, tf):
     # format: [time, low, high, open, close, volume], terbaru dulu
     out = [(int(x[0]), float(x[3]), float(x[2]), float(x[1]), float(x[4])) for x in d]
     return sorted(out)
+
+
+def candles_coinbase_panjang(sym, tf, hari):
+    """Candle Coinbase lebih dari 300 buah (dipakai /rekap supaya sinyal beberapa hari lalu tetap bisa dicek)."""
+    gran = {"15m": 900, "1h": 3600}[tf]
+    akhir = int(time.time()) // gran * gran
+    awal = akhir - int(hari * 86400)
+    out = {}
+    t = awal
+    while t < akhir:
+        t2 = min(t + 299 * gran, akhir)
+        a = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t))
+        b = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t2))
+        for x in http_json(f"https://api.exchange.coinbase.com/products/{sym}/candles?granularity={gran}&start={a}&end={b}"):
+            out[int(x[0])] = (int(x[0]), float(x[3]), float(x[2]), float(x[1]), float(x[4]))
+        t = t2
+    return sorted(out.values())
 
 
 def ambil(sumber, sym, tf):
@@ -118,14 +155,69 @@ def harga_spot_xau():
     return (p["bid"] + p["ask"]) / 2
 
 
-def selisih_futures(sym, raw):
-    """Selisih futures - spot (USD) untuk konversi level. None kalau bukan emas / gagal."""
-    if sym != "GC=F" or not raw:
-        return None
+SPOT_SAMPEL = []      # [[waktu, harga spot], ...] dari putaran-putaran sebelumnya (disimpan di state.json)
+_CACHE_OFFSET = {}
+
+
+def sampel_spot_xau():
+    """Ambil harga spot XAU sekarang dan simpan sebagai sampel. Mengembalikan harga live (atau None)."""
+    if "live" in _CACHE_OFFSET:
+        return _CACHE_OFFSET["live"]
     try:
-        return raw[-1][4] - harga_spot_xau()
+        mid = harga_spot_xau()
     except Exception as e:
         print("Spot XAU gagal:", e)
+        mid = None
+    if mid is not None and (not SPOT_SAMPEL or time.time() - SPOT_SAMPEL[-1][0] >= 14 * 60):
+        SPOT_SAMPEL.append([int(time.time()), round(mid, 3)])   # simpan maks 1 sampel / 14 menit
+        del SPOT_SAMPEL[:-60]
+    _CACHE_OFFSET["live"] = mid
+    return mid
+
+
+def futures_1m():
+    """Harga penutupan GC=F per menit (hari ini) dari Yahoo: {menit_epoch: harga}."""
+    d = http_json("https://query2.finance.yahoo.com/v8/finance/chart/GC=F?range=1d&interval=1m", tries=2)
+    r = d["chart"]["result"][0]
+    q = r["indicators"]["quote"][0]
+    return {int(t) // 60 * 60: float(c) for t, c in zip(r["timestamp"], q["close"]) if c is not None}
+
+
+def selisih_futures(sym, raw=None):
+    """Selisih futures - spot (USD) untuk konversi level. None kalau bukan emas / gagal.
+    Dihitung dari harga futures & spot pada MENIT YANG SAMA (sampel spot putaran sebelumnya dicocokkan
+    dengan data futures 1 menit yang terlambat ~10 menit), median 8 sampel terakhir."""
+    if sym != "GC=F":
+        return None
+    if "off" in _CACHE_OFFSET:
+        return _CACHE_OFFSET["off"]
+    live = sampel_spot_xau()
+    off = None
+    try:
+        f1 = futures_1m()
+        cocok = [f1[t // 60 * 60] - mid for t, mid in SPOT_SAMPEL if t // 60 * 60 in f1]
+        cocok = cocok[-8:]
+        if cocok:
+            off = sorted(cocok)[len(cocok) // 2]
+            print(f"Selisih futures-spot {off:.2f} (median {len(cocok)} sampel waktu-sama)")
+    except Exception as e:
+        print("Data futures 1 menit gagal:", e)
+    if off is None and live is not None and raw:
+        off = raw[-1][4] - live            # cadangan kasar (belum ada sampel yang cocok)
+        print(f"Selisih futures-spot (perkiraan kasar) {off:.2f}")
+    _CACHE_OFFSET["off"] = off
+    return off
+
+
+def harga_live(nama, sym):
+    """Harga saat ini (XAU dalam harga spot) untuk cek sebelum sinyal dikirim."""
+    try:
+        if sym == "GC=F":
+            return sampel_spot_xau()
+        d = http_json(f"https://api.exchange.coinbase.com/products/{sym}/ticker", tries=2)
+        return float(d["price"])
+    except Exception as e:
+        print("Harga live gagal:", nama, e)
         return None
 
 
@@ -204,6 +296,14 @@ def rsi(close, n):
     return out
 
 
+def ema(x, n):
+    out, prev, k = [], None, 2 / (n + 1)
+    for v in x:
+        prev = v if prev is None else prev + k * (v - prev)
+        out.append(prev)
+    return out
+
+
 def true_range(h, l, c):
     return [h[0] - l[0]] + [max(h[i] - l[i], abs(h[i] - c[i - 1]), abs(l[i] - c[i - 1])) for i in range(1, len(c))]
 
@@ -232,14 +332,26 @@ def cari_sinyal(c, htf_c, pf=None, semua=False):
     r = rsi(cl, pf["rsi_len"])
     atr = rma(true_range(h, l, cl), ATR_LEN)
     ax = adx(h, l, cl, ADX_LEN)
+    o = [x[1] for x in c]
     ht = [x[0] for x in htf_c]; hr = rsi([x[4] for x in htf_c], RSI_LEN)
+    he = ema([x[4] for x in htf_c], 50)
 
-    def htf_rsi_at(ts):  # RSI bar TF atas yang sudah tutup sebelum ts
-        val = None
-        for tt, rv in zip(ht, hr):
-            if tt <= ts - TF_DETIK_HTF:  # bar htf yang sudah selesai
-                val = rv
-        return val
+    def htf_idx(ts):  # indeks bar TF atas terakhir yang sudah tutup sebelum ts
+        j = None
+        for k, tt in enumerate(ht):
+            if tt <= ts - TF_DETIK_HTF:
+                j = k
+            else:
+                break
+        return j
+
+    def htf_rsi_at(ts):
+        j = htf_idx(ts)
+        return None if j is None else hr[j]
+
+    def htf_slope_at(ts):  # kemiringan EMA50 TF atas (5 bar terakhir)
+        j = htf_idx(ts)
+        return None if j is None or j < 55 else he[j] - he[j - 5]
 
     hasil = []
     for i in (range(60, len(c)) if semua else range(len(c) - CEK_BAR_TERAKHIR, len(c))):
@@ -263,6 +375,15 @@ def cari_sinyal(c, htf_c, pf=None, semua=False):
             side = "BUY"
         elif sell_px and max(rs3) > 100 - pf["os"] and htf_sell:
             side = "SELL"
+        if side and trend_ok and pf.get("warna"):   # candle sinyal harus searah (close > open untuk BUY)
+            if (cl[i] - o[i]) * (1 if side == "BUY" else -1) <= 0:
+                side = None
+        kelas, slope = None, None
+        if side and pf.get("kelas"):
+            slope = htf_slope_at(t[i] + TF_DETIK_SIG)
+            kelas = "A" if slope is not None and slope * (1 if side == "BUY" else -1) > 0 else "B"
+            if kelas == "B" and pf.get("hanya_a"):
+                side = None
         if side and trend_ok:
             e = cl[i]
             sl = e - pf["sl"] * atr[i] if side == "BUY" else e + pf["sl"] * atr[i]
@@ -272,7 +393,7 @@ def cari_sinyal(c, htf_c, pf=None, semua=False):
             tp2 = up[i] if side == "BUY" else lo[i]
             hasil.append(dict(i=i, t=t[i], side=side, entry=e, sl=sl, tp1=tp1, tp2=tp2, atr=atr[i],
                               rr=abs(tp1 - e) / abs(e - sl), rsi=r[i], hrsi=hr_now, adx=ax[i],
-                              rsi_ext=min(rs3) if side == "BUY" else max(rs3)))
+                              rsi_ext=min(rs3) if side == "BUY" else max(rs3), kelas=kelas, slope=slope))
     return hasil
 
 
@@ -290,6 +411,7 @@ def fmt(x):
 
 def pesan(nama, tf, s, off=None, pf=None):
     pf = pf or PROFIL_DEFAULT
+    live = s.get("live")              # harga live saat dikirim (XAU sudah dalam harga spot)
     s = ke_spot(s, off)
     jam = time.strftime("%d %b %H:%M", time.gmtime(s["t"] + TF_DETIK[tf] + 7 * 3600))
     buy = s["side"] == "BUY"
@@ -299,22 +421,43 @@ def pesan(nama, tf, s, off=None, pf=None):
     kondisi = "oversold" if buy else "overbought"
     tekanan = "jual" if buy else "beli"
     arah = "pantulan naik" if buy else "koreksi turun"
+    kelas = s.get("kelas")
+    if kelas == "A":
+        label = "⭐ KUALITAS A (searah tren 1 jam)"
+    elif kelas == "B":
+        label = "⚪ KUALITAS B (melawan tren 1 jam, opsional)"
+    else:
+        label = ""
     jelas = (f"Harga sempat menembus batas {band} Bollinger Band ({tembus}), lalu candle {tf} ditutup "
              f"kembali di dalam band. RSI({pf['rsi_len']}) sempat {kondisi} ({s['rsi_ext']:.0f}) dan sekarang "
              f"{s['rsi']:.0f}, tanda tekanan {tekanan} mulai habis sehingga peluang {arah} ke tengah band.")
     if pf["htf"]:
         jelas += f" RSI {HTF[tf]} {s['hrsi']:.0f} mendukung arah ini."
-    jelas += (f" Pasar sedang sideways (ADX {s['adx']:.0f}), cocok untuk mean reversion. "
-              f"TP di tengah band (R:R {s['rr']:.2f}), SL {pf['sl']}x ATR dari entry.")
-    if pf is not PROFIL_DEFAULT and nama == "XAUUSD":
-        jelas += " Backtest 62 hari: ~64% sinyal kena TP lebih dulu; kalau 4 jam belum kena TP/SL, pertimbangkan tutup."
+    if kelas == "A":
+        jelas += f" Tren {HTF[tf]} (EMA50) sedang {'naik' if buy else 'turun'}, searah dengan sinyal ini."
+    elif kelas == "B":
+        jelas += (f" Tapi tren {HTF[tf]} (EMA50) sedang {'turun' if buy else 'naik'}, jadi sinyal ini melawan tren: "
+                  f"di backtest hasilnya hampir impas. Boleh dilewati, atau pakai lot lebih kecil.")
+    jelas += f" Pasar sedang sideways (ADX {s['adx']:.0f}), cocok untuk mean reversion."
+    entry = live if live is not None else s["entry"]
+    rr = abs(s["tp1"] - entry) / abs(entry - s["sl"]) if entry != s["sl"] else 0
+    jelas += f" TP di tengah band (R:R {rr:.2f}), SL {pf['sl']}x ATR dari harga close candle sinyal."
+    if nama == "XAUUSD" and tf == "15m":
+        jelas += (" Backtest 53 hari: Kualitas A ±68% kena TP lebih dulu (SL beruntun maks 2). "
+                  "Kalau 4 jam belum kena TP/SL, pertimbangkan tutup.")
     catatan = ""
     if nama == "XAUUSD":
-        catatan = (f"\nLevel sudah dikonversi ke XAUUSD spot (futures - {off:.1f} USD)." if off is not None
-                   else "\n⚠️ Harga spot gagal diambil: level masih harga futures GC=F, cek di chart broker.")
-    return (f"{ikon} {nama} ({tf}) · {jam} WIB\n\n"
-            f"{jelas}\n\n"
-            f"Entry: {fmt(s['entry'])}\n"
+        catatan = (f"\nLevel dalam harga XAUUSD spot (futures - {off:.1f} USD, diukur pada menit yang sama)."
+                   if off is not None else "\n⚠️ Harga spot gagal diambil: level masih harga futures GC=F, cek di chart broker.")
+    if live is not None:
+        baris_entry = (f"Entry: {fmt(entry)} (harga live saat dikirim)\n"
+                       f"Close candle sinyal: {fmt(s['entry'])}\n")
+    else:
+        baris_entry = f"Entry: {fmt(s['entry'])}\n"
+    return (f"{ikon} {nama} ({tf}) · {jam} WIB\n"
+            + (f"{label}\n" if label else "") +
+            f"\n{jelas}\n\n"
+            f"{baris_entry}"
             f"TP: {fmt(s['tp1'])} (lanjutan {fmt(s['tp2'])})\n"
             f"SL: {fmt(s['sl'])}\n"
             f"{catatan}\n"
@@ -590,7 +733,23 @@ def ada_perintah_scan(state):
 
 
 def riwayat_terkirim():
-    """Semua (simbol|tf, waktu bar) sinyal yang pernah terkirim, dibaca dari riwayat git state.json."""
+    """Semua (simbol|tf, waktu bar) sinyal yang pernah terkirim. Dibaca dari state.json["riwayat"];
+    kalau belum ada (versi lama), dari riwayat git state.json."""
+    try:
+        st = json.load(open(STATE_FILE))
+    except Exception:
+        st = {}
+    if "riwayat" in st:
+        hasil = set()
+        for x in st["riwayat"]:
+            sym, tf, t = x.split("|")
+            hasil.add((f"{sym}|{tf}", int(t)))
+        return sorted(hasil, key=lambda x: x[1])
+    return riwayat_git()
+
+
+def riwayat_git():
+    """Riwayat sinyal terkirim dari semua versi state.json di git (dipakai sekali untuk migrasi)."""
     import subprocess
     folder = os.path.dirname(os.path.abspath(__file__))
     versi = []
@@ -649,6 +808,7 @@ def kirim_rangkuman(hari=7):
     cache, baris = {}, []
     hit = {"TP": 0, "SL": 0, "KEDALUWARSA": 0, "BERJALAN": 0}
     total_r = 0.0
+    per_kelas = {}   # "A"/"B" -> [tp, sl, total_r]
     for key, t in daftar:
         sym, tf = key.split("|")
         if sym not in nama_dari:
@@ -656,7 +816,7 @@ def kirim_rangkuman(hari=7):
         nama, src = nama_dari[sym]
         try:
             if (sym, tf) not in cache:
-                raw = ambil(src, sym, tf)
+                raw = candles_coinbase_panjang(sym, tf, hari + 2) if src == "coinbase" else ambil(src, sym, tf)
                 c = tutup_saja(raw, tf)
                 if tf == "15m":
                     htf_c = tutup_saja(ambil(src, sym, "1h"), "1h")
@@ -671,21 +831,35 @@ def kirim_rangkuman(hari=7):
         jam = time.strftime("%d/%m %H:%M", time.gmtime(t + TF_DETIK[tf] + 7 * 3600))
         s = semua.get(t)
         if not s:
-            baris.append(f"❔ {jam} {nama} {tf}: tidak bisa dicek ulang (candle sudah direvisi/sinyal dari data tidak valid)"); continue
+            baris.append(f"❔ {jam} {nama} {tf}: tidak bisa dicek ulang (aturan sinyal sudah diganti / data tidak valid)"); continue
         status, r = nilai_hasil(c, s)
         hit[status] += 1
         if status in ("TP", "SL", "KEDALUWARSA"):
             total_r += r
+        if s.get("kelas"):
+            pk = per_kelas.setdefault(s["kelas"], [0, 0, 0.0])
+            if status == "TP":
+                pk[0] += 1
+            elif status == "SL":
+                pk[1] += 1
+            if status in ("TP", "SL", "KEDALUWARSA"):
+                pk[2] += r
         ikon = {"TP": "✅", "SL": "❌", "KEDALUWARSA": "⏱", "BERJALAN": "⏳"}[status]
         ket = {"TP": "kena TP", "SL": "kena SL", "KEDALUWARSA": "4 jam tanpa TP/SL", "BERJALAN": "masih berjalan"}[status]
         entry = fmt(s["entry"] - (off or 0))
-        baris.append(f"{ikon} {jam} {nama} {tf} {s['side']} @ {entry}: {ket} ({r:+.2f}R)")
+        kls = {"A": " ⭐A", "B": " ⚪B"}.get(s.get("kelas"), "")
+        baris.append(f"{ikon} {jam} {nama} {tf}{kls} {s['side']} @ {entry}: {ket} ({r:+.2f}R)")
     selesai = hit["TP"] + hit["SL"]
     wr = f"{hit['TP'] / selesai * 100:.0f}%" if selesai else "-"
     kepala = (f"📒 Rangkuman sinyal {hari} hari terakhir\n"
               f"✅ Berhasil (TP): {hit['TP']}   ❌ Gagal (SL): {hit['SL']}\n"
               f"⏱ Kedaluwarsa: {hit['KEDALUWARSA']}   ⏳ Berjalan: {hit['BERJALAN']}\n"
               f"Winrate (TP vs SL): {wr} | Total: {total_r:+.2f}R\n")
+    for k, nm in (("A", "⭐ Kualitas A"), ("B", "⚪ Kualitas B")):
+        if k in per_kelas:
+            tp_, sl_, r_ = per_kelas[k]
+            wr_k = f"{tp_ / (tp_ + sl_) * 100:.0f}%" if tp_ + sl_ else "-"
+            kepala += f"{nm}: TP {tp_} / SL {sl_}, winrate {wr_k}, total {r_:+.2f}R\n"
     isi = "\n".join(baris[-35:])
     kirim(kepala + "\n" + isi + "\n\nR = kelipatan risiko (jarak entry ke SL). Harga XAU ≈ spot. Bukan saran keuangan.")
 
@@ -704,6 +878,8 @@ def scan_sekarang():
             c4h = tutup_saja(resample(c1h, TF_DETIK["4h"]), "4h")
             baris = []
             for tf, c, hc in (("15m", c15, c1h), ("1h", c1h, c4h)):
+                if tf not in tf_aset(nama):
+                    continue
                 TF_DETIK_SIG, TF_DETIK_HTF = TF_DETIK[tf], TF_DETIK[HTF[tf]]
                 pf = profil(sym, tf)
                 baru = cari_sinyal(c, hc, pf)
@@ -733,6 +909,10 @@ def scan_sekarang():
 
 def main():
     global TF_DETIK_SIG, TF_DETIK_HTF
+    try:
+        SPOT_SAMPEL[:] = json.load(open(STATE_FILE)).get("spot_xau", [])
+    except Exception:
+        pass
     if "--rangkuman" in sys.argv:
         kirim_rangkuman()
         return
@@ -765,6 +945,8 @@ def main():
                 baris.append(status_terkini(c15, c1h, "15m", off))
                 baris.append(status_terkini(c1h, c4h, "1h", off))
                 for tf, c, hc in (("15m", c15, c1h), ("1h", c1h, c4h)):
+                    if tf not in tf_aset(nama):
+                        continue
                     TF_DETIK_SIG, TF_DETIK_HTF = TF_DETIK[tf], TF_DETIK[HTF[tf]]
                     pf = profil(sym, tf)
                     for s in cari_sinyal(c, hc, pf):
@@ -787,6 +969,10 @@ def main():
     except Exception:
         state = {}
     berubah, error = False, []
+    SPOT_SAMPEL[:] = state.get("spot_xau", [])
+    if "riwayat" not in state:            # migrasi sekali: riwayat sinyal dari git -> state
+        state["riwayat"] = [f"{k}|{t}" for k, t in riwayat_git()]
+        berubah = True
     off_lama = state.get("tg_offset", 0)
     perintah = ada_perintah_scan(state)
     if "scan" in perintah:
@@ -798,7 +984,7 @@ def main():
     for nama, (src, sym) in ASET.items():
         data_1h = None
         off = "belum"
-        for tf in TIMEFRAME:
+        for tf in tf_aset(nama):
             try:
                 raw = ambil(src, sym, tf)
                 if off == "belum":
@@ -829,8 +1015,33 @@ def main():
                         state["lewat|" + key] = s["t"]
                         print(f"Dilewati (basi {umur / 60:.0f} menit):", key, s["side"])
                         continue
+                    off_ok = None if off == "belum" else off
+                    if sym == "GC=F" and off_ok is None:
+                        state["lewat|" + key] = s["t"]
+                        print("Dilewati (selisih spot tidak diketahui):", key)
+                        continue
+                    # Cek harga LIVE: jangan kirim sinyal yang harganya sudah lewat SL/TP atau sudah lari jauh ke TP
+                    sp = ke_spot(s, off_ok)
+                    live = harga_live(nama, sym)
+                    if live is not None:
+                        arah = 1 if s["side"] == "BUY" else -1
+                        jarak_tp = (sp["tp1"] - sp["entry"]) * arah
+                        maju = (live - sp["entry"]) * arah
+                        alasan_lewat = None
+                        if (live - sp["sl"]) * arah <= 0:
+                            alasan_lewat = "harga live sudah melewati SL"
+                        elif (live - sp["tp1"]) * arah >= 0:
+                            alasan_lewat = "harga live sudah mencapai TP"
+                        elif jarak_tp > 0 and maju > MAKS_KEJAR * jarak_tp:
+                            alasan_lewat = f"harga live sudah bergerak {maju / jarak_tp * 100:.0f}% ke TP"
+                        if alasan_lewat:
+                            state["lewat|" + key] = s["t"]
+                            print("Dilewati:", key, s["side"], alasan_lewat)
+                            continue
+                        s["live"] = live
                     state[key] = s["t"]
-                    mid = kirim(pesan(nama, tf, s, None if off == "belum" else off, pf))
+                    state.setdefault("riwayat", []).append(f"{key}|{s['t']}")
+                    mid = kirim(pesan(nama, tf, s, off_ok, pf))
                     if mid:
                         state.setdefault("pesan", {})[f"{key}|{s['t']}"] = [mid, int(time.time())]
                     catat_ea(state, nama, tf, s, None if off == "belum" else off)
@@ -838,6 +1049,11 @@ def main():
             except Exception as e:  # satu aset gagal tidak menghentikan yang lain
                 error.append(f"{nama} {tf}: {e}")
     tulis_file_ea(state)   # selalu ada file untuk EA (juga memangkas entri > 48 jam)
+    if SPOT_SAMPEL != state.get("spot_xau", []):
+        state["spot_xau"] = SPOT_SAMPEL[-60:]
+        berubah = True
+    batas_riwayat = time.time() - 30 * 86400
+    state["riwayat"] = [x for x in state.get("riwayat", []) if int(x.split("|")[2]) >= batas_riwayat]
     if berubah:
         json.dump(state, open(STATE_FILE, "w"), indent=1, sort_keys=True)
     for e in error:
