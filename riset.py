@@ -581,6 +581,7 @@ STABIL = {"USDC", "FDUSD", "TUSD", "USDP", "DAI", "EUR", "AEUR", "EURI", "PAXG",
 def top_koin(n=30):
     d = S.http_json("https://data-api.binance.vision/api/v3/ticker/24hr")
     rows = [x for x in d if x["symbol"].endswith("USDT") and x["symbol"][:-4] not in STABIL
+            and "USD" not in x["symbol"][:-4] and len(x["symbol"][:-4]) >= 2
             and not any(k in x["symbol"] for k in ("UP", "DOWN", "BULL", "BEAR"))]
     rows.sort(key=lambda x: -float(x["quoteVolume"]))
     return [x["symbol"] for x in rows[:n]]
@@ -672,13 +673,25 @@ def sinyal_strategi(c, strat, prm):
     return out
 
 
-def uji_kripto(data, tf, strat, prm, horizon, biaya_pct=0.0012, cd=4):
+BTC_TREN = {}   # waktu tutup bar 4h BTC -> +1 naik / -1 turun / 0 campuran
+
+
+def btc_tren_di(t):
+    """Tren BTC 4h dari bar 4h terakhir yang sudah tutup pada waktu t."""
+    k = (t // 14400) * 14400          # awal bar 4h yang sedang berjalan = waktu tutup bar sebelumnya
+    return BTC_TREN.get(k, 0)
+
+
+def uji_kripto(data, tf, strat, prm, horizon, biaya_pct=0.0012, cd=4, btc=0):
     hasil_semua = []
+    step = {"15m": 900, "1h": 3600, "4h": 14400}[tf]
     for sym, c in data.items():
         last = -10 ** 9
         for i, d, sl, tp in sinyal_strategi(c, strat, prm):
             if i - last <= cd:
                 continue
+            if btc and btc_tren_di(c[i][0] + step) * d <= 0:
+                continue              # hanya searah tren BTC 4 jam
             r = trade(c, i, d, sl, tp, biaya_pct, horizon)
             if r is None:
                 continue
@@ -690,23 +703,31 @@ def uji_kripto(data, tf, strat, prm, horizon, biaya_pct=0.0012, cd=4):
 
 def main():
     p("Riset KRIPTO dijalankan " + time.strftime("%d %b %Y %H:%M", time.gmtime(time.time() + 7 * 3600)) + " WIB")
-    koin = top_koin(30)
+    koin = top_koin(45)
     p("Koin (30 volume terbesar Binance, tanpa stablecoin): " + " ".join(k[:-4] for k in koin))
     data = {"1h": {}, "4h": {}, "15m": {}}
     for k in koin:
         try:
             c1 = klines(k, "1h", 240)
-            if len(c1) > 1500:
+            if len(c1) >= 0.9 * 240 * 24 and len(data["1h"]) < 30:   # hanya koin dengan riwayat >= 216 hari
                 data["1h"][k] = c1
                 data["4h"][k] = S.resample(c1, 14400)
-            c15 = klines(k, "15m", 60)
-            if len(c15) > 2000:
-                data["15m"][k] = c15
+                c15 = klines(k, "15m", 60)
+                if len(c15) > 2000:
+                    data["15m"][k] = c15
         except Exception as e:
             p(k, "gagal:", e)
     p({tf: len(v) for tf, v in data.items()})
+    p("Koin dipakai: " + " ".join(k[:-4] for k in data["1h"]))
+    if "BTCUSDT" in data["1h"]:
+        b4 = data["4h"]["BTCUSDT"]
+        bc = [x[4] for x in b4]; be50, be200 = ema(bc, 50), ema(bc, 200)
+        for j, x in enumerate(b4):
+            if j >= 200:
+                BTC_TREN[x[0] + 14400] = 1 if (bc[j] > be200[j] and be50[j] > be200[j]) else (
+                    -1 if (bc[j] < be200[j] and be50[j] < be200[j]) else 0)
     grid = []
-    for tf, hz in (("15m", 32), ("1h", 48), ("4h", 30)):
+    for tf, hz in (("1h", 48), ("4h", 30)):
         for bb in (2.0, 2.5):
             for rl, os_ in ((7, 20), (14, 30)):
                 for slm in (1.5, 2.5):
@@ -721,11 +742,12 @@ def main():
                 for rr in (1.0, 1.5, 2.0):
                     grid.append((tf, "pullback", (rlo, slm, rr), hz * 2))
     hasil = []
-    for tf, strat, prm, hz in grid:
+    grid = [g + (b,) for g in grid for b in (0, 1)]
+    for tf, strat, prm, hz, btc in grid:
         dd = data[tf]
         if not dd:
             continue
-        res = uji_kripto(dd, tf, strat, prm, hz)
+        res = uji_kripto(dd, tf, strat, prm, hz, btc=btc)
         if len(res) < 40:
             continue
         t0 = min(c[0][0] for c in dd.values()); t1 = max(c[-1][0] for c in dd.values())
@@ -739,23 +761,25 @@ def main():
         for _, r, _, _ in res:
             cur = cur + 1 if r <= -0.99 else 0; maxl = max(maxl, cur)
         koin_untung = sum(1 for k in dd if m([r for _, r, s_, _ in res if s_ == k]) > 0)
-        hasil.append(dict(tf=tf, strat=strat, prm=prm, n=len(res), per_hari=len(res) / hari, lat=m(lat), uji=m(uji),
+        hasil.append(dict(tf=tf, strat=strat, prm=prm, btc=btc, n=len(res), per_hari=len(res) / hari, lat=m(lat), uji=m(uji),
                           nu=len(uji), wr=sum(1 for r in uji if r > 0) / max(1, len(uji)) * 100,
                           folds=[m(f) for f in folds], maxl=maxl, koin=koin_untung, nk=len(dd),
                           long=m([r for t, r, _, d in res if d == 1 and t >= th]), short=m([r for t, r, _, d in res if d == -1 and t >= th])))
     p(f"\n{len(hasil)} konfigurasi diuji (biaya 0.12% per trade, entry di open candle berikutnya)")
     ok = [x for x in hasil if all(f > 0 for f in x["folds"])]
     p(f"Untung di semua 3 bagian data latih: {len(ok)}; dari itu untung juga di data UJI (30% terakhir): {sum(1 for x in ok if x['uji'] > 0)}")
-    for x in sorted(hasil, key=lambda x: -min(x["folds"]))[:25]:
-        p(f"{x['tf']:3s} {x['strat']:8s} {str(x['prm']):22s} n{x['n']:5d} ({x['per_hari']:.1f}/hr) "
+    for x in sorted(hasil, key=lambda x: -min(x["folds"]))[:30]:
+        p(f"{x['tf']:3s} {x['strat']:8s} {str(x['prm']):22s} btc{x['btc']} n{x['n']:5d} ({x['per_hari']:.1f}/hr) "
           f"latih {' '.join('%+.2f' % f for f in x['folds'])} | UJI {x['uji']:+.3f}R n{x['nu']} WR{x['wr']:.0f}% "
           f"long {x['long']:+.2f} short {x['short']:+.2f} | maxSL {x['maxl']} | koin untung {x['koin']}/{x['nk']}")
     p("\nRata-rata per strategi & timeframe (UJI):")
     grp = defaultdict(list)
     for x in hasil:
-        grp[(x["tf"], x["strat"])].append(x["uji"])
+        grp[(x["tf"], x["strat"], x["btc"])].append(x)
     for k, v in sorted(grp.items()):
-        p(f"  {k[0]:3s} {k[1]:8s}: {sum(v) / len(v):+.3f}R (positif {sum(1 for r in v if r > 0)}/{len(v)})")
+        p(f"  {k[0]:3s} {k[1]:8s} btc{k[2]}: UJI {sum(x['uji'] for x in v) / len(v):+.3f}R (positif {sum(1 for x in v if x['uji'] > 0)}/{len(v)}) "
+          f"| latih {sum(sum(x['folds']) / 3 for x in v) / len(v):+.3f}R | long {sum(x['long'] for x in v) / len(v):+.2f} "
+          f"short {sum(x['short'] for x in v) / len(v):+.2f} | {sum(x['per_hari'] for x in v) / len(v):.1f} sinyal/hari")
     open("riset_hasil.txt", "w").write("\n".join(OUT) + "\n")
 
 
