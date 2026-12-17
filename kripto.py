@@ -434,6 +434,9 @@ def main():
         kirim("\u2705 Sinyal Kripto Barbar aktif. Memantau 30 koin volume terbesar Binance. "
               "Kirim /start untuk scan, /rekap untuk hasil, /pasar untuk ringkasan pasar.")
         return
+    if not os.environ.get("KRIPTO_TOKEN") and "--uji" not in sys.argv:
+        print("Secret TELEGRAM_TOKEN_KRIPTO belum diisi: bot kripto belum jalan.")
+        return
     lama = json.dumps(state, sort_keys=True)
     koin, baru = top_koin(state)
     minta = perintah_baru(state)
