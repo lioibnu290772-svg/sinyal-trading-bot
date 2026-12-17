@@ -44,18 +44,6 @@
  },
  "ea": [
   {
-   "entry": 3686.19,
-   "id": "XAUUSD15m1797344100",
-   "kedaluwarsa": 1797359400,
-   "nama": "XAUUSD",
-   "side": "BUY",
-   "sl": 3670.01,
-   "status": "AKTIF",
-   "t_tutup": 1797345000,
-   "tf": "15m",
-   "tp": 3701.81
-  },
-  {
    "entry": 3716.61,
    "id": "XAUUSD15m1797358500",
    "kedaluwarsa": 1797373800,
@@ -241,7 +229,7 @@
   "GC=F|15m|1797448500",
   "GC=F|15m|1797453000"
  ],
- "siap|BUY": 1797496233,
+ "siap|BUY": 1797517827,
  "siap|SELL": 1797453025,
  "spot_xau": [
   [
