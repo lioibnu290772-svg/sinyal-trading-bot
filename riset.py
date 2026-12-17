@@ -573,37 +573,189 @@ def korelasi(a, b):
     return f"{n} pasangan, korelasi return 5m {cov / (va * vb):.2f}, selisih harga rata-rata {sum(sel) / len(sel):+.2f}"
 
 
+
+# ================================================================ KRIPTO
+STABIL = {"USDC", "FDUSD", "TUSD", "USDP", "DAI", "EUR", "AEUR", "EURI", "PAXG", "XAUT", "BUSD", "USD1", "USDE", "BFUSD", "RLUSD", "XUSD", "UST"}
+
+
+def top_koin(n=30):
+    d = S.http_json("https://data-api.binance.vision/api/v3/ticker/24hr")
+    rows = [x for x in d if x["symbol"].endswith("USDT") and x["symbol"][:-4] not in STABIL
+            and not any(k in x["symbol"] for k in ("UP", "DOWN", "BULL", "BEAR"))]
+    rows.sort(key=lambda x: -float(x["quoteVolume"]))
+    return [x["symbol"] for x in rows[:n]]
+
+
+def klines(sym, interval, hari):
+    step = {"15m": 900, "1h": 3600}[interval]
+    out = {}
+    t = (int(time.time()) - hari * 86400) * 1000
+    while True:
+        d = S.http_json(f"https://data-api.binance.vision/api/v3/klines?symbol={sym}&interval={interval}&startTime={t}&limit=1000", tries=2)
+        if not d:
+            break
+        for x in d:
+            out[int(x[0]) // 1000] = (int(x[0]) // 1000, float(x[1]), float(x[2]), float(x[3]), float(x[4]))
+        t = int(d[-1][0]) + step * 1000
+        if len(d) < 1000:
+            break
+        time.sleep(0.1)
+    return [x for x in sorted(out.values()) if x[0] + step <= time.time()]
+
+
+def trade(c, i, d, sl, tp, biaya_pct, horizon):
+    """Entry di open candle i+1 (data real-time, bot jalan tiap 5 menit). R setelah biaya."""
+    if i + 1 >= len(c):
+        return None
+    e = c[i + 1][1]
+    risk = abs(e - sl)
+    if risk <= 0 or (sl - e) * d >= 0 or (tp - e) * d <= 0:
+        return None
+    biaya = e * biaya_pct / risk
+    akhir = min(i + horizon, len(c) - 1)
+    for k in range(i + 1, akhir + 1):
+        if (c[k][3] <= sl) if d == 1 else (c[k][2] >= sl):
+            return -1.0 - biaya
+        if (c[k][2] >= tp) if d == 1 else (c[k][3] <= tp):
+            return (tp - e) * d / risk - biaya
+    return (c[akhir][4] - e) * d / risk - biaya
+
+
+_CACHE = {}
+
+
+def sinyal_strategi(c, strat, prm):
+    """Daftar (i, side, sl, tp) per strategi."""
+    key = id(c)
+    if key not in _CACHE:
+        o = [x[1] for x in c]; h = [x[2] for x in c]; l = [x[3] for x in c]; cl = [x[4] for x in c]
+        _CACHE[key] = dict(o=o, h=h, l=l, cl=cl, atr=S.rma(S.true_range(h, l, cl), 14), e50=ema(cl, 50), e200=ema(cl, 200),
+                           basis=S.sma(cl, 20), sd=S.stdev(cl, 20), adx=S.adx(h, l, cl, 14), r7=S.rsi(cl, 7), r14=S.rsi(cl, 14))
+    K = _CACHE[key]
+    o, h, l, cl, atr, e50, e200 = K["o"], K["h"], K["l"], K["cl"], K["atr"], K["e50"], K["e200"]
+    out = []
+    if strat == "mr":          # pantulan Bollinger + RSI (seperti XAU), TP tengah band
+        bb, rl, os_, slm, filt = prm
+        basis, sd, ax = K["basis"], K["sd"], K["adx"]
+        r = K["r7"] if rl == 7 else K["r14"]
+        for i in range(210, len(c) - 1):
+            if None in (basis[i], sd[i], r[i], ax[i], atr[i]) or ax[i] >= 30:
+                continue
+            lo, up = basis[i] - bb * sd[i], basis[i] + bb * sd[i]
+            lo1, up1 = basis[i - 1] - bb * sd[i - 1], basis[i - 1] + bb * sd[i - 1]
+            rs3 = [v for v in r[i - 2:i + 1] if v is not None]
+            tren = e50[i] - e50[i - 5]
+            if (l[i] < lo or cl[i - 1] < lo1) and cl[i] > lo and min(rs3) < os_ and (not filt or tren > 0):
+                out.append((i, 1, cl[i] - slm * atr[i], basis[i]))
+            elif (h[i] > up or cl[i - 1] > up1) and cl[i] < up and max(rs3) > 100 - os_ and (not filt or tren < 0):
+                out.append((i, -1, cl[i] + slm * atr[i], basis[i]))
+    elif strat == "breakout":  # tembus high/low N candle searah EMA200, SL ATR, TP kelipatan R
+        n, slm, rr = prm
+        for i in range(210, len(c) - 1):
+            if atr[i] is None:
+                continue
+            hh = max(h[i - n:i]); ll = min(l[i - n:i])
+            if cl[i] > hh and cl[i] > e200[i] and e50[i] > e200[i]:
+                sl = cl[i] - slm * atr[i]; out.append((i, 1, sl, cl[i] + rr * (cl[i] - sl)))
+            elif cl[i] < ll and cl[i] < e200[i] and e50[i] < e200[i]:
+                sl = cl[i] + slm * atr[i]; out.append((i, -1, sl, cl[i] - rr * (sl - cl[i])))
+    elif strat == "pullback":  # tren EMA50>EMA200, RSI14 turun ke zona lalu berbalik, candle searah
+        rlo, slm, rr = prm
+        r = K["r14"]
+        for i in range(210, len(c) - 1):
+            if None in (r[i], r[i - 1], atr[i]):
+                continue
+            if e50[i] > e200[i] and cl[i] > e200[i] and r[i - 1] < rlo <= r[i] and cl[i] > o[i]:
+                sl = cl[i] - slm * atr[i]; out.append((i, 1, sl, cl[i] + rr * (cl[i] - sl)))
+            elif e50[i] < e200[i] and cl[i] < e200[i] and r[i - 1] > 100 - rlo >= r[i] and cl[i] < o[i]:
+                sl = cl[i] + slm * atr[i]; out.append((i, -1, sl, cl[i] - rr * (sl - cl[i])))
+    return out
+
+
+def uji_kripto(data, tf, strat, prm, horizon, biaya_pct=0.0012, cd=4):
+    hasil_semua = []
+    for sym, c in data.items():
+        last = -10 ** 9
+        for i, d, sl, tp in sinyal_strategi(c, strat, prm):
+            if i - last <= cd:
+                continue
+            r = trade(c, i, d, sl, tp, biaya_pct, horizon)
+            if r is None:
+                continue
+            hasil_semua.append((c[i][0], r, sym, d))
+            last = i
+    hasil_semua.sort()
+    return hasil_semua
+
+
 def main():
-    global TP_FRAC, STEP
-    p("Riset TP tipis XAU 15m dijalankan " + time.strftime("%d %b %Y %H:%M", time.gmtime(time.time() + 7 * 3600)) + " WIB")
-    STEP = 900
-    c = yahoo_15m_60d()
-    ft = htf_features(c)
-    t0, t1 = c[0][0], c[-1][0]
-    t_hold = t0 + (t1 - t0) * 0.75
-    hari = len({time.strftime("%Y-%m-%d", time.gmtime(x[0] + 7 * 3600)) for x in c if time.gmtime(x[0] + 7 * 3600).tm_wday < 5})
-    hh = max(1, len({time.strftime("%Y-%m-%d", time.gmtime(x[0] + 7 * 3600)) for x in c
-                     if x[0] >= t_hold and time.gmtime(x[0] + 7 * 3600).tm_wday < 5}))
-    p(f"{len(c)} candle 15m, {hari} hari bursa, biaya 0.40 USD/trade, entry telat 1 candle (seperti live)")
-    cands = kandidat(c, 1.8, 7, 30, "wick")
-    f = dict(adx=30, htf="slope50", warna=0, sesi="all")      # = aturan live Kualitas A
-    per = {}
-    for frac in (0.4, 0.5, 0.6, 0.75, 1.0):
-        TP_FRAC = frac
-        outc = {s_["i"]: hasil(c, s_, 2.0, "telat", 0.40) for s_ in cands}
-        dip = simulasi(c, cands, outc, f, 2, None, ft)
-        per[frac] = dict(dip)
-        m = metrik(dip, hari); u = metrik([x for x in dip if x[0] >= t_hold], hh)
-        p(f"TP {int(frac * 100):3d}% jarak ke tengah band: SEMUA {fmt_m(m)}")
-        p(f"                                   UJI  {fmt_m(u)}")
-    for a_, b_ in ((0.5, 1.0), (0.6, 1.0), (0.4, 1.0)):
-        ts = sorted(set(per[a_]) & set(per[b_]))
-        dip = [(t, 0.5 * per[a_][t] + 0.5 * per[b_][t]) for t in ts]
-        m = metrik(dip, hari); u = metrik([x for x in dip if x[0] >= t_hold], hh)
-        p(f"SPLIT 1/2 lot di TP{int(a_ * 100)}% + 1/2 lot di TP100%: SEMUA {fmt_m(m)}")
-        p(f"                                   UJI  {fmt_m(u)}")
-        wr_cepat = sum(1 for t in ts if per[a_][t] > 0) / max(1, len(ts)) * 100
-        p(f"   peluang minimal TP cepat kena: {wr_cepat:.0f}%")
+    p("Riset KRIPTO dijalankan " + time.strftime("%d %b %Y %H:%M", time.gmtime(time.time() + 7 * 3600)) + " WIB")
+    koin = top_koin(30)
+    p("Koin (30 volume terbesar Binance, tanpa stablecoin): " + " ".join(k[:-4] for k in koin))
+    data = {"1h": {}, "4h": {}, "15m": {}}
+    for k in koin:
+        try:
+            c1 = klines(k, "1h", 240)
+            if len(c1) > 1500:
+                data["1h"][k] = c1
+                data["4h"][k] = S.resample(c1, 14400)
+            c15 = klines(k, "15m", 60)
+            if len(c15) > 2000:
+                data["15m"][k] = c15
+        except Exception as e:
+            p(k, "gagal:", e)
+    p({tf: len(v) for tf, v in data.items()})
+    grid = []
+    for tf, hz in (("15m", 32), ("1h", 48), ("4h", 30)):
+        for bb in (2.0, 2.5):
+            for rl, os_ in ((7, 20), (14, 30)):
+                for slm in (1.5, 2.5):
+                    for filt in (0, 1):
+                        grid.append((tf, "mr", (bb, rl, os_, slm, filt), hz))
+        for n in (20, 55):
+            for slm in (1.5, 2.5):
+                for rr in (1.5, 2.0, 3.0):
+                    grid.append((tf, "breakout", (n, slm, rr), hz * 2))
+        for rlo in (35, 40):
+            for slm in (1.5, 2.0):
+                for rr in (1.0, 1.5, 2.0):
+                    grid.append((tf, "pullback", (rlo, slm, rr), hz * 2))
+    hasil = []
+    for tf, strat, prm, hz in grid:
+        dd = data[tf]
+        if not dd:
+            continue
+        res = uji_kripto(dd, tf, strat, prm, hz)
+        if len(res) < 40:
+            continue
+        t0 = min(c[0][0] for c in dd.values()); t1 = max(c[-1][0] for c in dd.values())
+        th = t0 + (t1 - t0) * 0.7
+        hari = (t1 - t0) / 86400
+        lat = [r for t, r, _, _ in res if t < th]; uji = [r for t, r, _, _ in res if t >= th]
+        bag = [t0 + (th - t0) * k / 3 for k in range(4)]
+        folds = [[r for t, r, _, _ in res if bag[k] <= t < bag[k + 1]] for k in range(3)]
+        m = lambda xs: (sum(xs) / len(xs) if xs else 0)
+        maxl = cur = 0
+        for _, r, _, _ in res:
+            cur = cur + 1 if r <= -0.99 else 0; maxl = max(maxl, cur)
+        koin_untung = sum(1 for k in dd if m([r for _, r, s_, _ in res if s_ == k]) > 0)
+        hasil.append(dict(tf=tf, strat=strat, prm=prm, n=len(res), per_hari=len(res) / hari, lat=m(lat), uji=m(uji),
+                          nu=len(uji), wr=sum(1 for r in uji if r > 0) / max(1, len(uji)) * 100,
+                          folds=[m(f) for f in folds], maxl=maxl, koin=koin_untung, nk=len(dd),
+                          long=m([r for t, r, _, d in res if d == 1 and t >= th]), short=m([r for t, r, _, d in res if d == -1 and t >= th])))
+    p(f"\n{len(hasil)} konfigurasi diuji (biaya 0.12% per trade, entry di open candle berikutnya)")
+    ok = [x for x in hasil if all(f > 0 for f in x["folds"])]
+    p(f"Untung di semua 3 bagian data latih: {len(ok)}; dari itu untung juga di data UJI (30% terakhir): {sum(1 for x in ok if x['uji'] > 0)}")
+    for x in sorted(hasil, key=lambda x: -min(x["folds"]))[:25]:
+        p(f"{x['tf']:3s} {x['strat']:8s} {str(x['prm']):22s} n{x['n']:5d} ({x['per_hari']:.1f}/hr) "
+          f"latih {' '.join('%+.2f' % f for f in x['folds'])} | UJI {x['uji']:+.3f}R n{x['nu']} WR{x['wr']:.0f}% "
+          f"long {x['long']:+.2f} short {x['short']:+.2f} | maxSL {x['maxl']} | koin untung {x['koin']}/{x['nk']}")
+    p("\nRata-rata per strategi & timeframe (UJI):")
+    grp = defaultdict(list)
+    for x in hasil:
+        grp[(x["tf"], x["strat"])].append(x["uji"])
+    for k, v in sorted(grp.items()):
+        p(f"  {k[0]:3s} {k[1]:8s}: {sum(v) / len(v):+.3f}R (positif {sum(1 for r in v if r > 0)}/{len(v)})")
     open("riset_hasil.txt", "w").write("\n".join(OUT) + "\n")
 
 
