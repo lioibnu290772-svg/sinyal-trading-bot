@@ -6,7 +6,7 @@
  "GC=F|1h": 1796947200,
  "SOL-USD|15m": 1797347700,
  "SOL-USD|1h": 1797289200,
- "analisa_terakhir": "2026-12-17-siang",
+ "analisa_terakhir": "2026-12-17-london",
  "batal": [
   "GC=F|15m|1796868000",
   "GC=F|15m|1796902200",
@@ -43,18 +43,6 @@
   }
  },
  "ea": [
-  {
-   "entry": 3709.92,
-   "id": "XAUUSD15m1797320700",
-   "kedaluwarsa": 1797336000,
-   "nama": "XAUUSD",
-   "side": "SELL",
-   "sl": 3725.42,
-   "status": "BATAL",
-   "t_tutup": 1797321600,
-   "tf": "15m",
-   "tp": 3696.63
-  },
   {
    "entry": 3697.01,
    "id": "XAUUSD15m1797334200",
