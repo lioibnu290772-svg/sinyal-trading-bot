@@ -1,2 +1,1 @@
 # id;nama;tf;side;entry;tp;sl;t_tutup_utc;kedaluwarsa_utc;status
-XAUUSD15m1797618600;XAUUSD;15m;SELL;3656.81;3644.28;3671.74;1797619500;1797633900;AKTIF
