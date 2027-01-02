@@ -1,188 +1,235 @@
-Riset KRIPTO 1 JAM 02 Jan 2027 17:05 WIB
-163 koin, 356 hari. Latih 70% awal, UJI 30% akhir. Biaya 0.12% (50 koin teratas) / 0.20% (sisanya). Semua searah tren BTC 4 jam.
-Porsi tren BTC: latih {1: 491, 0: 215, -1: 643} UJI {1: 183, 0: 44, -1: 415}
+Riset KRIPTO 4 JAM vs 1 JAM, 2 TAHUN 02 Jan 2027 17:33 WIB
+165 koin (110 punya riwayat penuh), 06 Feb 25 s/d 02 Jan 27. Latih 70% awal (s/d 07 Jun 26), UJI 30% akhir. Biaya 0.12% (50 koin teratas) / 0.20%. Semua searah tren BTC 4 jam.
+Periode 1: 06 Feb 25 - 02 Jun 25 | tren BTC naik 37% turun 55%
+Periode 2: 02 Jun 25 - 26 Sep 25 | tren BTC naik 64% turun 19%
+Periode 3: 26 Sep 25 - 19 Jan 26 | tren BTC naik 19% turun 70%
+Periode 4: 19 Jan 26 - 15 May 26 | tren BTC naik 33% turun 53%
+Periode 5: 15 May 26 - 08 Sep 26 | tren BTC naik 30% turun 50%
+Periode 6: 08 Sep 26 - 02 Jan 27 | tren BTC naik 34% turun 60%
 
-426 varian.
-== YANG LIVE SEKARANG
-mr (2.0, 7, 20, 2.5, 0) rr>=0 tren4h0 adx>=0
-   latih n 3544 (14.2/hr) WR55% -0.066R t-1.4 PF0.85 DD263R | bagian -0.06 -0.04 -0.10
-   UJI   n 1840 (17.2/hr) WR59% +0.001R t+0.0 PF1.00 DD186R
-   dgn batas 3/arah/4jam: latih n 1403 (5.6/hr) WR57% -0.060R t-1.7 PF0.86 DD103R | UJI n  639 (6.0/hr) WR62% +0.021R t+0.5 PF1.06 DD29R
-mr (2.0, 7, 20, 2.5, 0) rr>=1.0 tren4h0 adx>=0
-   latih n 1055 (4.2/hr) WR46% -0.081R t-1.0 PF0.85 DD115R | bagian +0.01 -0.13 -0.11
-   UJI   n  598 (5.6/hr) WR43% -0.129R t-0.9 PF0.78 DD136R
-   dgn batas 3/arah/4jam: latih n  572 (2.3/hr) WR51% +0.023R t+0.4 PF1.05 DD36R | UJI n  240 (2.2/hr) WR49% -0.002R t-0.0 PF1.00 DD32R
-pullback (35, 1.5, 1.0) rr>=0 tren4h0 adx>=0
-   latih n 3303 (13.2/hr) WR51% -0.078R t-1.5 PF0.86 DD372R | bagian -0.08 -0.07 -0.08
-   UJI   n 2171 (20.3/hr) WR57% +0.055R t+1.0 PF1.12 DD70R
-   dgn batas 3/arah/4jam: latih n 1385 (5.6/hr) WR49% -0.111R t-3.1 PF0.80 DD164R | UJI n  710 (6.6/hr) WR53% -0.014R t-0.3 PF0.97 DD36R
+735 varian. LOLOS = untung di 3 bagian latih, untung di UJI, dan dengan batas bot t >= 2 selama 2 tahun.
 
-0 varian untung di ketiga bagian latih; 0 di antaranya untung di UJI.
+== PERNAH / SEDANG DIPAKAI BOT
+4h pullback (40, 2.0, 1.5) rr>=0 tren4h0 adx>=0
+   latih n 4791 (9.8/hr) WR42% +0.005R t+0.1 PF1.01 DD599R | bagian -0.01 +0.05 -0.02 | UJI n 2594 (12.4/hr) WR47% +0.119R t+1.9 PF1.22 DD149R
+   dgn batas bot: latih n 2132 (4.4/hr) WR44% +0.034R t+0.7 PF1.06 DD165R | UJI n 1274 (6.1/hr) WR46% +0.080R t+1.4 PF1.15 DD83R
+   dgn batas bot, 2 tahun: n 3406 (4.9/hr) WR45% +0.051R t+1.4 PF1.09 DD165R | per periode +0.05 -0.28 +0.09 +0.10 -0.02 +0.17
+      LONG dgn batas bot: latih n  677 (1.4/hr) WR38% -0.094R t-1.2 PF0.85 DD98R | UJI n  411 (2.0/hr) WR43% +0.032R t+0.3 PF1.05 DD65R
+      SHORT dgn batas bot: latih n 1455 (3.0/hr) WR46% +0.094R t+1.6 PF1.18 DD118R | UJI n  863 (4.1/hr) WR48% +0.102R t+1.5 PF1.19 DD70R
+4h mr (2.0, 7, 20, 2.5, 0) rr>=0 tren4h0 adx>=0
+   latih n 1569 (3.2/hr) WR57% +0.037R t+0.6 PF1.10 DD87R | bagian +0.16 +0.04 -0.07 | UJI n  785 (3.8/hr) WR65% +0.123R t+1.8 PF1.40 DD31R
+   dgn batas bot: latih n  911 (1.9/hr) WR62% +0.080R t+1.9 PF1.23 DD27R | UJI n  512 (2.5/hr) WR67% +0.141R t+2.9 PF1.47 DD11R
+   dgn batas bot, 2 tahun: n 1423 (2.0/hr) WR64% +0.102R t+3.1 PF1.31 DD27R | per periode +0.20 -0.03 +0.01 +0.14 +0.09 +0.17
+      LONG dgn batas bot: latih n  369 (0.8/hr) WR52% -0.012R t-0.2 PF0.97 DD35R | UJI n  198 (0.9/hr) WR65% +0.117R t+1.4 PF1.38 DD11R
+      SHORT dgn batas bot: latih n  542 (1.1/hr) WR68% +0.143R t+2.9 PF1.45 DD19R | UJI n  314 (1.5/hr) WR68% +0.156R t+2.6 PF1.53 DD11R
+4h mr (2.0, 7, 20, 2.5, 0) rr>=1.0 tren4h0 adx>=0
+   latih n  497 (1.0/hr) WR48% +0.034R t+0.3 PF1.08 DD31R | bagian +0.04 +0.20 -0.08 | UJI n  180 (0.9/hr) WR56% +0.159R t+1.4 PF1.44 DD15R
+   dgn batas bot: latih n  315 (0.6/hr) WR52% +0.072R t+0.9 PF1.17 DD19R | UJI n  146 (0.7/hr) WR55% +0.167R t+1.6 PF1.45 DD9R
+   dgn batas bot, 2 tahun: n  461 (0.7/hr) WR53% +0.102R t+1.6 PF1.25 DD19R | per periode +0.24 -0.02 +0.02 +0.14 +0.08 +0.16
+      LONG dgn batas bot: latih n  164 (0.3/hr) WR45% -0.053R t-0.6 PF0.88 DD22R | UJI n   74 (0.4/hr) WR51% +0.133R t+0.8 PF1.36 DD9R
+      SHORT dgn batas bot: latih n  151 (0.3/hr) WR60% +0.207R t+1.8 PF1.51 DD12R | UJI n   72 (0.3/hr) WR60% +0.201R t+1.4 PF1.55 DD6R
+1h mr (2.0, 7, 20, 2.5, 0) rr>=1.0 tren4h0 adx>=0
+   latih n 2198 (4.5/hr) WR48% -0.025R t-0.4 PF0.95 DD163R | bagian +0.00 +0.06 -0.12 | UJI n  977 (4.7/hr) WR44% -0.130R t-1.3 PF0.77 DD144R
+   dgn batas bot: latih n 1002 (2.1/hr) WR48% -0.036R t-0.8 PF0.93 DD75R | UJI n  502 (2.4/hr) WR48% -0.040R t-0.6 PF0.92 DD49R
+   dgn batas bot, 2 tahun: n 1504 (2.2/hr) WR48% -0.037R t-1.0 PF0.93 DD97R | per periode -0.01 -0.15 -0.08 +0.07 -0.03 -0.05
+      LONG dgn batas bot: latih n  415 (0.9/hr) WR45% -0.115R t-1.6 PF0.79 DD59R | UJI n  189 (0.9/hr) WR40% -0.185R t-1.6 PF0.69 DD39R
+      SHORT dgn batas bot: latih n  587 (1.2/hr) WR51% +0.019R t+0.3 PF1.04 DD35R | UJI n  313 (1.5/hr) WR52% +0.047R t+0.6 PF1.10 DD18R
+1h pullback (35, 1.5, 1.0) rr>=0 tren4h0 adx>=0
+   latih n 7183 (14.8/hr) WR54% -0.006R t-0.1 PF0.99 DD383R | bagian +0.03 +0.06 -0.10 | UJI n 3457 (16.6/hr) WR54% -0.000R t-0.0 PF1.00 DD137R
+   dgn batas bot: latih n 2558 (5.3/hr) WR50% -0.077R t-2.6 PF0.86 DD204R | UJI n 1352 (6.5/hr) WR50% -0.078R t-2.3 PF0.86 DD110R
+   dgn batas bot, 2 tahun: n 3910 (5.6/hr) WR50% -0.077R t-3.4 PF0.86 DD312R | per periode -0.14 -0.12 -0.02 -0.06 -0.10 -0.06
+      LONG dgn batas bot: latih n  839 (1.7/hr) WR46% -0.163R t-3.3 PF0.72 DD144R | UJI n  390 (1.9/hr) WR48% -0.115R t-1.8 PF0.79 DD47R
+      SHORT dgn batas bot: latih n 1719 (3.5/hr) WR52% -0.034R t-1.0 PF0.93 DD74R | UJI n  962 (4.6/hr) WR51% -0.062R t-1.5 PF0.88 DD68R
+Gabungan bot 4 jam lama (pullback + mr):
+gabungan 4h
+   latih n 6360 (13.1/hr) WR46% +0.013R t+0.2 PF1.02 DD616R | bagian +0.03 +0.05 -0.03 | UJI n 3379 (16.2/hr) WR51% +0.120R t+2.1 PF1.25 DD172R
+   dgn batas bot: latih n 2566 (5.3/hr) WR48% +0.039R t+0.9 PF1.07 DD151R | UJI n 1487 (7.1/hr) WR51% +0.101R t+2.1 PF1.21 DD67R
+   dgn batas bot, 2 tahun: n 4053 (5.8/hr) WR49% +0.061R t+1.9 PF1.12 DD151R | per periode +0.07 -0.20 +0.06 +0.10 +0.02 +0.18
+      LONG dgn batas bot: latih n  869 (1.8/hr) WR42% -0.077R t-1.2 PF0.86 DD113R | UJI n  499 (2.4/hr) WR49% +0.069R t+0.8 PF1.14 DD57R
+      SHORT dgn batas bot: latih n 1697 (3.5/hr) WR51% +0.098R t+1.9 PF1.20 DD104R | UJI n  988 (4.7/hr) WR52% +0.117R t+1.9 PF1.25 DD64R
+Data SEBELUM 240 hari terakhir (tidak dipakai saat strategi 4 jam dipilih Des 2026):
+   4h pullback (40, 2.0, 1.5) rr>=0 tren4h0 adx>=0: n 4490 (9.9/hr) WR43% +0.031R t+0.4 PF1.05 DD599R | dgn batas bot n 1978 (4.3/hr) WR44% +0.045R t+0.9 PF1.08 DD165R
+   4h mr (2.0, 7, 20, 2.5, 0) rr>=0 tren4h0 adx>=0: n 1453 (3.2/hr) WR59% +0.063R t+0.9 PF1.18 DD87R | dgn batas bot n  834 (1.8/hr) WR63% +0.102R t+2.3 PF1.30 DD27R
 
-== mr: semua varian rata-rata latih -0.132R UJI +0.084R (UJI positif 83/94). 6 teratas menurut LATIH:
-mr (2.0, 7, 20, 2.5, 0) rr>=0.8 tren4h1 adx>=0
-   latih n 1215 (4.9/hr) WR53% -0.014R t-0.2 PF0.97 DD59R | bagian +0.06 -0.10 +0.00
-   UJI   n  872 (8.2/hr) WR56% +0.062R t+0.6 PF1.14 DD69R
-   dgn batas 3/arah/4jam: latih n  619 (2.5/hr) WR53% -0.011R t-0.2 PF0.98 DD38R | UJI n  323 (3.0/hr) WR56% +0.059R t+0.7 PF1.13 DD28R
-      koin 1-30: latih n  234 (0.9/hr) WR50% -0.082R t-0.7 PF0.84 DD25R | UJI n  207 (1.9/hr) WR59% +0.119R t+0.8 PF1.29 DD22R
-      31-80: latih n  367 (1.5/hr) WR53% +0.005R t+0.1 PF1.01 DD18R | UJI n  253 (2.4/hr) WR58% +0.086R t+0.7 PF1.20 DD25R
-      81+: latih n  614 (2.5/hr) WR53% +0.001R t+0.0 PF1.00 DD31R | UJI n  412 (3.9/hr) WR54% +0.020R t+0.2 PF1.04 DD37R
-      LONG: latih n  463 (1.9/hr) WR47% -0.129R t-1.2 PF0.76 DD62R | UJI n  242 (2.3/hr) WR55% +0.039R t+0.2 PF1.09 DD62R
-      SHORT: latih n  752 (3.0/hr) WR56% +0.057R t+0.6 PF1.13 DD51R | UJI n  630 (5.9/hr) WR57% +0.071R t+0.6 PF1.17 DD69R
-mr (2.0, 7, 20, 1.5, 0) rr>=1.3 tren4h1 adx>=0
-   latih n 1290 (5.2/hr) WR41% -0.028R t-0.3 PF0.96 DD78R | bagian +0.05 -0.11 -0.02
-   UJI   n  902 (8.4/hr) WR45% +0.082R t+0.6 PF1.14 DD77R
-   dgn batas 3/arah/4jam: latih n  650 (2.6/hr) WR41% -0.026R t-0.4 PF0.96 DD57R | UJI n  331 (3.1/hr) WR44% +0.066R t+0.7 PF1.11 DD39R
-      koin 1-30: latih n  249 (1.0/hr) WR39% -0.055R t-0.4 PF0.92 DD30R | UJI n  215 (2.0/hr) WR51% +0.253R t+1.4 PF1.48 DD22R
-      31-80: latih n  393 (1.6/hr) WR41% -0.000R t-0.0 PF1.00 DD25R | UJI n  264 (2.5/hr) WR43% +0.041R t+0.3 PF1.07 DD32R
-      81+: latih n  648 (2.6/hr) WR41% -0.034R t-0.4 PF0.95 DD51R | UJI n  423 (4.0/hr) WR43% +0.021R t+0.2 PF1.03 DD47R
-      LONG: latih n  490 (2.0/hr) WR36% -0.174R t-1.4 PF0.75 DD87R | UJI n  253 (2.4/hr) WR42% +0.006R t+0.0 PF1.01 DD66R
-      SHORT: latih n  800 (3.2/hr) WR44% +0.062R t+0.5 PF1.10 DD67R | UJI n  649 (6.1/hr) WR46% +0.112R t+0.7 PF1.19 DD72R
-mr (2.0, 7, 20, 2.5, 0) rr>=1.0 tren4h1 adx>=0
-   latih n  597 (2.4/hr) WR48% -0.036R t-0.5 PF0.93 DD46R | bagian +0.07 -0.12 -0.07
-   UJI   n  444 (4.2/hr) WR48% -0.020R t-0.1 PF0.96 DD54R
-   dgn batas 3/arah/4jam: latih n  377 (1.5/hr) WR49% -0.028R t-0.4 PF0.95 DD26R | UJI n  193 (1.8/hr) WR51% +0.048R t+0.4 PF1.10 DD24R
-      koin 1-30: latih n  110 (0.4/hr) WR47% -0.069R t-0.5 PF0.87 DD16R | UJI n  102 (1.0/hr) WR53% +0.058R t+0.3 PF1.13 DD17R
-      31-80: latih n  174 (0.7/hr) WR49% +0.007R t+0.1 PF1.01 DD15R | UJI n  123 (1.2/hr) WR49% +0.008R t+0.0 PF1.02 DD21R
-      81+: latih n  313 (1.3/hr) WR47% -0.048R t-0.6 PF0.91 DD25R | UJI n  219 (2.0/hr) WR46% -0.072R t-0.6 PF0.87 DD36R
-      LONG: latih n  235 (0.9/hr) WR39% -0.224R t-2.0 PF0.62 DD54R | UJI n  139 (1.3/hr) WR47% -0.056R t-0.2 PF0.89 DD46R
-      SHORT: latih n  362 (1.5/hr) WR54% +0.086R t+0.8 PF1.18 DD29R | UJI n  305 (2.9/hr) WR49% -0.003R t-0.0 PF0.99 DD53R
-mr (2.0, 14, 30, 1.5, 0) rr>=1.3 tren4h1 adx>=0
-   latih n  934 (3.7/hr) WR39% -0.047R t-0.5 PF0.93 DD71R | bagian +0.05 -0.15 -0.04
-   UJI   n  641 (6.0/hr) WR45% +0.117R t+0.8 PF1.20 DD69R
-   dgn batas 3/arah/4jam: latih n  532 (2.1/hr) WR41% -0.018R t-0.3 PF0.97 DD44R | UJI n  269 (2.5/hr) WR42% +0.018R t+0.2 PF1.03 DD41R
-      koin 1-30: latih n  190 (0.8/hr) WR41% +0.005R t+0.0 PF1.01 DD18R | UJI n  160 (1.5/hr) WR56% +0.406R t+2.0 PF1.87 DD16R
-      31-80: latih n  302 (1.2/hr) WR37% -0.105R t-1.2 PF0.85 DD39R | UJI n  183 (1.7/hr) WR40% +0.005R t+0.0 PF1.01 DD23R
-      81+: latih n  442 (1.8/hr) WR40% -0.030R t-0.3 PF0.95 DD43R | UJI n  298 (2.8/hr) WR43% +0.030R t+0.2 PF1.05 DD38R
-      LONG: latih n  353 (1.4/hr) WR37% -0.132R t-1.1 PF0.81 DD48R | UJI n  202 (1.9/hr) WR38% -0.073R t-0.3 PF0.89 DD63R
-      SHORT: latih n  581 (2.3/hr) WR41% +0.004R t+0.0 PF1.01 DD62R | UJI n  439 (4.1/hr) WR49% +0.204R t+1.3 PF1.37 DD48R
-mr (2.0, 14, 30, 2.5, 0) rr>=0.8 tren4h1 adx>=0
-   latih n  891 (3.6/hr) WR50% -0.042R t-0.6 PF0.92 DD65R | bagian +0.03 -0.15 -0.01
-   UJI   n  626 (5.9/hr) WR57% +0.083R t+0.7 PF1.19 DD60R
-   dgn batas 3/arah/4jam: latih n  510 (2.0/hr) WR51% -0.034R t-0.6 PF0.93 DD37R | UJI n  264 (2.5/hr) WR53% +0.018R t+0.2 PF1.04 DD32R
-      koin 1-30: latih n  180 (0.7/hr) WR51% -0.027R t-0.2 PF0.95 DD14R | UJI n  156 (1.5/hr) WR66% +0.248R t+1.6 PF1.71 DD16R
-      31-80: latih n  287 (1.2/hr) WR48% -0.087R t-1.1 PF0.83 DD32R | UJI n  177 (1.7/hr) WR57% +0.107R t+0.9 PF1.25 DD16R
-      81+: latih n  424 (1.7/hr) WR51% -0.018R t-0.3 PF0.96 DD32R | UJI n  293 (2.7/hr) WR52% -0.019R t-0.2 PF0.96 DD32R
-      LONG: latih n  335 (1.3/hr) WR48% -0.099R t-1.0 PF0.81 DD40R | UJI n  196 (1.8/hr) WR51% -0.023R t-0.1 PF0.95 DD57R
-      SHORT: latih n  556 (2.2/hr) WR52% -0.007R t-0.1 PF0.99 DD46R | UJI n  430 (4.0/hr) WR59% +0.131R t+1.0 PF1.32 DD50R
-mr (2.0, 7, 20, 2.5, 0) rr>=1.3 tren4h0 adx>=0
-   latih n  224 (0.9/hr) WR40% -0.093R t-0.7 PF0.84 DD41R | bagian +0.09 -0.28 -0.20
-   UJI   n  161 (1.5/hr) WR27% -0.416R t-2.4 PF0.45 DD79R
-   dgn batas 3/arah/4jam: latih n  154 (0.6/hr) WR45% +0.016R t+0.1 PF1.03 DD23R | UJI n   86 (0.8/hr) WR40% -0.090R t-0.5 PF0.85 DD17R
-      koin 1-30: latih n   34 (0.1/hr) WR32% -0.196R t-0.9 PF0.69 DD12R | UJI n   25 (0.2/hr) WR20% -0.654R t-3.9 PF0.23 DD17R
-      31-80: latih n   66 (0.3/hr) WR39% -0.136R t-0.8 PF0.77 DD19R | UJI n   53 (0.5/hr) WR23% -0.467R t-2.1 PF0.39 DD29R
-      81+: latih n  124 (0.5/hr) WR43% -0.042R t-0.3 PF0.93 DD20R | UJI n   83 (0.8/hr) WR31% -0.311R t-1.9 PF0.56 DD35R
-      LONG: latih n  130 (0.5/hr) WR28% -0.383R t-2.7 PF0.44 DD54R | UJI n   80 (0.7/hr) WR21% -0.552R t-2.7 PF0.32 DD52R
-      SHORT: latih n   94 (0.4/hr) WR57% +0.308R t+2.8 PF1.68 DD8R | UJI n   81 (0.8/hr) WR32% -0.282R t-1.0 PF0.59 DD31R
+== 4h mr: 87 varian, rata-rata latih +0.143R UJI +0.126R | dgn batas bot latih +0.133R UJI +0.098R | UJI positif 73 | LOLOS 19. 4 teratas menurut LATIH:
+LOLOS 4h mr (2.0, 7, 20, 1.0, 0) rr>=1.3 tren4h1 adx>=0
+   latih n  627 (1.3/hr) WR48% +0.373R t+1.9 PF1.68 DD52R | bagian +0.69 +0.03 +0.40 | UJI n  289 (1.4/hr) WR36% +0.004R t+0.0 PF1.01 DD27R
+   dgn batas bot: latih n  412 (0.8/hr) WR45% +0.268R t+2.3 PF1.46 DD21R | UJI n  225 (1.1/hr) WR37% +0.030R t+0.2 PF1.04 DD32R
+   dgn batas bot, 2 tahun: n  637 (0.9/hr) WR42% +0.184R t+2.1 PF1.30 DD49R | per periode +0.39 -0.09 +0.15 +0.57 -0.24 +0.17
+      LONG dgn batas bot: latih n  103 (0.2/hr) WR36% +0.014R t+0.1 PF1.02 DD20R | UJI n   69 (0.3/hr) WR41% +0.106R t+0.6 PF1.17 DD10R
+      SHORT dgn batas bot: latih n  309 (0.6/hr) WR48% +0.352R t+2.6 PF1.64 DD21R | UJI n  156 (0.7/hr) WR35% -0.004R t-0.0 PF0.99 DD31R
+LOLOS 4h mr (2.5, 14, 30, 1.5, 0) rr>=0.8 tren4h1 adx>=0
+   latih n  253 (0.5/hr) WR54% +0.342R t+2.2 PF1.74 DD27R | bagian +0.46 +0.40 +0.24 | UJI n  131 (0.6/hr) WR52% +0.245R t+1.5 PF1.49 DD12R
+   dgn batas bot: latih n  204 (0.4/hr) WR51% +0.249R t+2.2 PF1.51 DD16R | UJI n  115 (0.6/hr) WR50% +0.179R t+1.2 PF1.34 DD13R
+   dgn batas bot, 2 tahun: n  319 (0.5/hr) WR50% +0.224R t+2.5 PF1.45 DD16R | per periode +0.24 -0.22 +0.32 +0.36 +0.14 +0.17
+      LONG dgn batas bot: latih n   25 (0.1/hr) WR36% -0.129R t-0.6 PF0.77 DD5R | UJI n   25 (0.1/hr) WR56% +0.278R t+1.0 PF1.61 DD4R
+      SHORT dgn batas bot: latih n  179 (0.4/hr) WR53% +0.301R t+2.5 PF1.63 DD17R | UJI n   90 (0.4/hr) WR48% +0.152R t+0.9 PF1.28 DD13R
+LOLOS 4h mr (2.5, 14, 30, 1.0, 0) rr>=1.3 tren4h1 adx>=0
+   latih n  251 (0.5/hr) WR46% +0.462R t+2.5 PF1.82 DD32R | bagian +0.65 +0.48 +0.34 | UJI n  128 (0.6/hr) WR37% +0.184R t+1.0 PF1.27 DD13R
+   dgn batas bot: latih n  202 (0.4/hr) WR42% +0.298R t+2.2 PF1.49 DD20R | UJI n  113 (0.5/hr) WR34% +0.071R t+0.4 PF1.10 DD15R
+   dgn batas bot, 2 tahun: n  315 (0.5/hr) WR39% +0.217R t+2.0 PF1.34 DD23R | per periode +0.38 -0.33 +0.46 +0.33 -0.11 +0.12
+      LONG dgn batas bot: latih n   25 (0.1/hr) WR32% -0.145R t-0.5 PF0.80 DD8R | UJI n   25 (0.1/hr) WR40% +0.208R t+0.7 PF1.33 DD6R
+      SHORT dgn batas bot: latih n  177 (0.4/hr) WR44% +0.360R t+2.4 PF1.61 DD22R | UJI n   88 (0.4/hr) WR32% +0.033R t+0.2 PF1.04 DD15R
+4h mr (2.0, 7, 20, 1.0, 0) rr>=0.8 tren4h1 adx>=0
+   latih n  741 (1.5/hr) WR48% +0.304R t+1.7 PF1.55 DD63R | bagian +0.65 -0.06 +0.32 | UJI n  341 (1.6/hr) WR40% +0.035R t+0.3 PF1.05 DD24R
+   dgn batas bot: latih n  472 (1.0/hr) WR45% +0.214R t+2.1 PF1.37 DD27R | UJI n  261 (1.3/hr) WR41% +0.049R t+0.4 PF1.08 DD26R
+   dgn batas bot, 2 tahun: n  733 (1.1/hr) WR44% +0.155R t+2.0 PF1.26 DD44R | per periode +0.36 -0.30 +0.13 +0.50 -0.17 +0.16
+      LONG dgn batas bot: latih n  110 (0.2/hr) WR33% -0.102R t-0.5 PF0.85 DD29R | UJI n   74 (0.4/hr) WR42% +0.104R t+0.6 PF1.17 DD10R
+      SHORT dgn batas bot: latih n  362 (0.7/hr) WR49% +0.310R t+2.7 PF1.57 DD23R | UJI n  187 (0.9/hr) WR40% +0.027R t+0.2 PF1.04 DD26R
 
-== pullback: semua varian rata-rata latih -0.065R UJI +0.113R (UJI positif 154/162). 6 teratas menurut LATIH:
-pullback (40, 2.0, 1.5) rr>=0 tren4h1 adx>=25
-   latih n 3174 (12.7/hr) WR42% -0.018R t-0.2 PF0.97 DD326R | bagian +0.02 -0.01 -0.07
-   UJI   n 2159 (20.2/hr) WR47% +0.093R t+1.0 PF1.17 DD175R
-   dgn batas 3/arah/4jam: latih n 1300 (5.2/hr) WR39% -0.091R t-1.8 PF0.86 DD153R | UJI n  767 (7.2/hr) WR46% +0.075R t+1.1 PF1.13 DD45R
-      koin 1-30: latih n  648 (2.6/hr) WR42% -0.030R t-0.3 PF0.95 DD87R | UJI n  436 (4.1/hr) WR48% +0.130R t+1.1 PF1.24 DD39R
-      31-80: latih n  919 (3.7/hr) WR43% +0.021R t+0.3 PF1.03 DD73R | UJI n  657 (6.1/hr) WR46% +0.096R t+0.9 PF1.17 DD46R
-      81+: latih n 1607 (6.4/hr) WR42% -0.035R t-0.4 PF0.94 DD194R | UJI n 1066 (10.0/hr) WR46% +0.077R t+0.9 PF1.13 DD112R
-      LONG: latih n  884 (3.5/hr) WR42% -0.018R t-0.2 PF0.97 DD83R | UJI n  439 (4.1/hr) WR59% +0.401R t+1.9 PF1.92 DD50R
-      SHORT: latih n 2290 (9.2/hr) WR43% -0.018R t-0.2 PF0.97 DD263R | UJI n 1720 (16.1/hr) WR44% +0.015R t+0.2 PF1.02 DD175R
-pullback (40, 2.5, 1.0) rr>=0 tren4h1 adx>=25
-   latih n 3174 (12.7/hr) WR52% -0.017R t-0.3 PF0.97 DD247R | bagian +0.02 +0.00 -0.09
-   UJI   n 2159 (20.2/hr) WR57% +0.088R t+1.3 PF1.20 DD108R
-   dgn batas 3/arah/4jam: latih n 1300 (5.2/hr) WR49% -0.064R t-1.6 PF0.88 DD105R | UJI n  767 (7.2/hr) WR55% +0.060R t+1.1 PF1.13 DD41R
-      koin 1-30: latih n  648 (2.6/hr) WR51% -0.032R t-0.5 PF0.94 DD70R | UJI n  436 (4.1/hr) WR58% +0.120R t+1.4 PF1.28 DD29R
-      31-80: latih n  919 (3.7/hr) WR53% +0.015R t+0.2 PF1.03 DD59R | UJI n  657 (6.1/hr) WR58% +0.116R t+1.4 PF1.27 DD38R
-      81+: latih n 1607 (6.4/hr) WR51% -0.028R t-0.5 PF0.94 DD144R | UJI n 1066 (10.0/hr) WR56% +0.058R t+0.9 PF1.13 DD79R
-      LONG: latih n  884 (3.5/hr) WR52% -0.006R t-0.1 PF0.99 DD55R | UJI n  439 (4.1/hr) WR69% +0.335R t+2.2 PF2.06 DD31R
-      SHORT: latih n 2290 (9.2/hr) WR52% -0.021R t-0.3 PF0.96 DD200R | UJI n 1720 (16.1/hr) WR54% +0.025R t+0.4 PF1.05 DD108R
-pullback (35, 2.0, 1.0) rr>=0 tren4h1 adx>=25
-   latih n 1722 (6.9/hr) WR52% -0.019R t-0.3 PF0.96 DD135R | bagian +0.04 -0.04 -0.07
-   UJI   n 1320 (12.4/hr) WR60% +0.133R t+2.0 PF1.31 DD41R
-   dgn batas 3/arah/4jam: latih n  860 (3.4/hr) WR49% -0.084R t-1.8 PF0.85 DD89R | UJI n  535 (5.0/hr) WR54% +0.014R t+0.3 PF1.03 DD28R
-      koin 1-30: latih n  367 (1.5/hr) WR54% +0.025R t+0.3 PF1.05 DD32R | UJI n  275 (2.6/hr) WR61% +0.174R t+2.0 PF1.43 DD18R
-      31-80: latih n  521 (2.1/hr) WR50% -0.055R t-0.7 PF0.90 DD60R | UJI n  413 (3.9/hr) WR60% +0.147R t+1.8 PF1.35 DD21R
-      81+: latih n  834 (3.3/hr) WR53% -0.015R t-0.2 PF0.97 DD66R | UJI n  632 (5.9/hr) WR59% +0.105R t+1.6 PF1.24 DD31R
-      LONG: latih n  500 (2.0/hr) WR50% -0.082R t-0.9 PF0.85 DD56R | UJI n  304 (2.8/hr) WR70% +0.343R t+2.4 PF2.07 DD17R
-      SHORT: latih n 1222 (4.9/hr) WR54% +0.007R t+0.1 PF1.01 DD94R | UJI n 1016 (9.5/hr) WR57% +0.070R t+1.1 PF1.15 DD41R
-pullback (40, 1.5, 2.0) rr>=0 tren4h1 adx>=25
-   latih n 3174 (12.7/hr) WR36% -0.027R t-0.3 PF0.96 DD363R | bagian +0.02 -0.05 -0.07
-   UJI   n 2159 (20.2/hr) WR39% +0.069R t+0.7 PF1.10 DD213R
-   dgn batas 3/arah/4jam: latih n 1300 (5.2/hr) WR32% -0.127R t-2.2 PF0.83 DD199R | UJI n  767 (7.2/hr) WR39% +0.079R t+1.0 PF1.12 DD55R
-      koin 1-30: latih n  648 (2.6/hr) WR35% -0.062R t-0.6 PF0.91 DD111R | UJI n  436 (4.1/hr) WR39% +0.078R t+0.5 PF1.12 DD58R
-      31-80: latih n  919 (3.7/hr) WR37% +0.035R t+0.4 PF1.05 DD74R | UJI n  657 (6.1/hr) WR40% +0.114R t+0.9 PF1.18 DD53R
-      81+: latih n 1607 (6.4/hr) WR35% -0.048R t-0.5 PF0.93 DD215R | UJI n 1066 (10.0/hr) WR38% +0.038R t+0.4 PF1.06 DD125R
-      LONG: latih n  884 (3.5/hr) WR35% -0.044R t-0.4 PF0.94 DD110R | UJI n  439 (4.1/hr) WR48% +0.339R t+1.4 PF1.60 DD64R
-      SHORT: latih n 2290 (9.2/hr) WR36% -0.020R t-0.2 PF0.97 DD273R | UJI n 1720 (16.1/hr) WR36% +0.001R t+0.0 PF1.00 DD213R
-pullback (35, 2.0, 1.0) rr>=0 tren4h0 adx>=25
-   latih n 1892 (7.6/hr) WR52% -0.025R t-0.4 PF0.95 DD157R | bagian +0.02 -0.05 -0.06
-   UJI   n 1370 (12.8/hr) WR60% +0.135R t+2.0 PF1.31 DD41R
-   dgn batas 3/arah/4jam: latih n  931 (3.7/hr) WR51% -0.057R t-1.4 PF0.89 DD77R | UJI n  553 (5.2/hr) WR53% +0.005R t+0.1 PF1.01 DD26R
-      koin 1-30: latih n  408 (1.6/hr) WR55% +0.035R t+0.4 PF1.07 DD42R | UJI n  283 (2.6/hr) WR61% +0.175R t+2.1 PF1.43 DD18R
-      31-80: latih n  582 (2.3/hr) WR50% -0.055R t-0.8 PF0.90 DD63R | UJI n  424 (4.0/hr) WR59% +0.139R t+1.7 PF1.32 DD25R
-      81+: latih n  902 (3.6/hr) WR52% -0.034R t-0.5 PF0.93 DD82R | UJI n  663 (6.2/hr) WR59% +0.114R t+1.7 PF1.26 DD28R
-      LONG: latih n  586 (2.4/hr) WR49% -0.102R t-0.9 PF0.81 DD83R | UJI n  323 (3.0/hr) WR70% +0.352R t+2.4 PF2.12 DD20R
-      SHORT: latih n 1306 (5.2/hr) WR54% +0.009R t+0.1 PF1.02 DD96R | UJI n 1047 (9.8/hr) WR56% +0.068R t+1.1 PF1.15 DD41R
-pullback (35, 2.5, 1.0) rr>=0 tren4h1 adx>=25
-   latih n 1722 (6.9/hr) WR52% -0.024R t-0.4 PF0.95 DD127R | bagian +0.03 -0.05 -0.07
-   UJI   n 1320 (12.4/hr) WR62% +0.179R t+2.5 PF1.45 DD41R
-   dgn batas 3/arah/4jam: latih n  860 (3.4/hr) WR49% -0.080R t-1.8 PF0.85 DD90R | UJI n  535 (5.0/hr) WR57% +0.078R t+1.3 PF1.17 DD28R
-      koin 1-30: latih n  367 (1.5/hr) WR54% +0.027R t+0.3 PF1.06 DD29R | UJI n  275 (2.6/hr) WR65% +0.245R t+2.9 PF1.68 DD14R
-      31-80: latih n  521 (2.1/hr) WR49% -0.075R t-1.1 PF0.86 DD61R | UJI n  413 (3.9/hr) WR62% +0.188R t+2.1 PF1.47 DD14R
-      81+: latih n  834 (3.3/hr) WR53% -0.014R t-0.2 PF0.97 DD56R | UJI n  632 (5.9/hr) WR60% +0.144R t+2.0 PF1.34 DD29R
-      LONG: latih n  500 (2.0/hr) WR49% -0.086R t-1.0 PF0.84 DD66R | UJI n  304 (2.8/hr) WR74% +0.437R t+2.8 PF2.63 DD15R
-      SHORT: latih n 1222 (4.9/hr) WR53% +0.001R t+0.0 PF1.00 DD96R | UJI n 1016 (9.5/hr) WR58% +0.102R t+1.5 PF1.23 DD41R
+== 4h pullback: 81 varian, rata-rata latih +0.036R UJI +0.124R | dgn batas bot latih +0.058R UJI +0.079R | UJI positif 80 | LOLOS 20. 4 teratas menurut LATIH:
+LOLOS 4h pullback (35, 1.5, 1.0) rr>=0 tren4h0 adx>=25
+   latih n 1167 (2.4/hr) WR58% +0.122R t+1.4 PF1.28 DD65R | bagian +0.08 +0.20 +0.09 | UJI n  691 (3.3/hr) WR60% +0.149R t+2.8 PF1.36 DD22R
+   dgn batas bot: latih n  739 (1.5/hr) WR59% +0.138R t+2.7 PF1.32 DD19R | UJI n  515 (2.5/hr) WR58% +0.112R t+2.1 PF1.26 DD16R
+   dgn batas bot, 2 tahun: n 1254 (1.8/hr) WR58% +0.128R t+3.5 PF1.30 DD32R | per periode +0.11 +0.01 +0.21 +0.20 -0.05 +0.18
+      LONG dgn batas bot: latih n  161 (0.3/hr) WR51% -0.019R t-0.2 PF0.96 DD26R | UJI n  114 (0.5/hr) WR61% +0.165R t+1.4 PF1.40 DD11R
+      SHORT dgn batas bot: latih n  578 (1.2/hr) WR61% +0.182R t+3.3 PF1.45 DD13R | UJI n  401 (1.9/hr) WR57% +0.097R t+1.7 PF1.22 DD16R
+LOLOS 4h pullback (35, 2.0, 1.0) rr>=0 tren4h0 adx>=0
+   latih n 2014 (4.1/hr) WR56% +0.088R t+1.1 PF1.20 DD127R | bagian +0.17 +0.09 +0.02 | UJI n 1099 (5.3/hr) WR60% +0.161R t+2.8 PF1.39 DD34R
+   dgn batas bot: latih n 1081 (2.2/hr) WR57% +0.116R t+2.5 PF1.27 DD32R | UJI n  687 (3.3/hr) WR59% +0.134R t+2.5 PF1.32 DD21R
+   dgn batas bot, 2 tahun: n 1768 (2.5/hr) WR58% +0.123R t+3.5 PF1.29 DD39R | per periode +0.11 -0.09 +0.16 +0.18 +0.02 +0.19
+      LONG dgn batas bot: latih n  261 (0.5/hr) WR51% -0.005R t-0.1 PF0.99 DD29R | UJI n  183 (0.9/hr) WR60% +0.155R t+1.4 PF1.37 DD16R
+      SHORT dgn batas bot: latih n  820 (1.7/hr) WR59% +0.154R t+2.9 PF1.38 DD34R | UJI n  504 (2.4/hr) WR59% +0.126R t+2.1 PF1.30 DD21R
+LOLOS 4h pullback (35, 2.5, 1.0) rr>=0 tren4h0 adx>=0
+   latih n 2014 (4.1/hr) WR55% +0.086R t+1.1 PF1.19 DD123R | bagian +0.21 +0.07 +0.00 | UJI n 1099 (5.3/hr) WR60% +0.162R t+3.0 PF1.41 DD53R
+   dgn batas bot: latih n 1081 (2.2/hr) WR57% +0.114R t+2.4 PF1.27 DD36R | UJI n  687 (3.3/hr) WR58% +0.116R t+2.2 PF1.28 DD33R
+   dgn batas bot, 2 tahun: n 1768 (2.5/hr) WR57% +0.115R t+3.3 PF1.27 DD36R | per periode +0.13 -0.19 +0.18 +0.15 +0.03 +0.17
+      LONG dgn batas bot: latih n  261 (0.5/hr) WR49% -0.024R t-0.3 PF0.95 DD33R | UJI n  183 (0.9/hr) WR56% +0.102R t+0.8 PF1.23 DD29R
+      SHORT dgn batas bot: latih n  820 (1.7/hr) WR60% +0.158R t+2.9 PF1.40 DD30R | UJI n  504 (2.4/hr) WR59% +0.121R t+2.2 PF1.30 DD22R
+LOLOS 4h pullback (35, 2.0, 1.0) rr>=0 tren4h0 adx>=25
+   latih n 1167 (2.4/hr) WR56% +0.093R t+1.1 PF1.21 DD77R | bagian +0.08 +0.13 +0.07 | UJI n  691 (3.3/hr) WR62% +0.196R t+3.5 PF1.50 DD16R
+   dgn batas bot: latih n  739 (1.5/hr) WR57% +0.118R t+2.3 PF1.28 DD27R | UJI n  515 (2.5/hr) WR60% +0.164R t+3.1 PF1.41 DD14R
+   dgn batas bot, 2 tahun: n 1254 (1.8/hr) WR59% +0.137R t+3.6 PF1.33 DD30R | per periode +0.09 -0.16 +0.17 +0.20 +0.05 +0.23
+      LONG dgn batas bot: latih n  161 (0.3/hr) WR47% -0.081R t-0.8 PF0.85 DD32R | UJI n  114 (0.5/hr) WR63% +0.231R t+2.0 PF1.61 DD7R
+      SHORT dgn batas bot: latih n  578 (1.2/hr) WR60% +0.174R t+3.0 PF1.44 DD21R | UJI n  401 (1.9/hr) WR60% +0.146R t+2.4 PF1.36 DD14R
 
-== breakout: semua varian rata-rata latih -0.058R UJI +0.024R (UJI positif 52/72). 6 teratas menurut LATIH:
-breakout (55, 2.5, 3.0) rr>=0 tren4h0 adx>=25
-   latih n 6795 (27.3/hr) WR31% +0.037R t+0.3 PF1.05 DD958R | bagian -0.26 +0.12 +0.22
-   UJI   n 4016 (37.6/hr) WR30% -0.025R t-0.2 PF0.97 DD713R
-   dgn batas 3/arah/4jam: latih n 1791 (7.2/hr) WR31% +0.028R t+0.4 PF1.04 DD171R | UJI n  930 (8.7/hr) WR30% +0.051R t+0.5 PF1.07 DD147R
-      koin 1-30: latih n 1327 (5.3/hr) WR32% +0.101R t+0.7 PF1.15 DD207R | UJI n  743 (7.0/hr) WR30% +0.038R t+0.2 PF1.05 DD168R
-      31-80: latih n 2040 (8.2/hr) WR30% -0.005R t-0.0 PF0.99 DD342R | UJI n 1233 (11.5/hr) WR27% -0.154R t-1.3 PF0.79 DD254R
-      81+: latih n 3428 (13.7/hr) WR31% +0.038R t+0.3 PF1.05 DD464R | UJI n 2040 (19.1/hr) WR31% +0.030R t+0.3 PF1.04 DD338R
-      LONG: latih n 2887 (11.6/hr) WR36% +0.318R t+1.7 PF1.48 DD198R | UJI n 1087 (10.2/hr) WR31% +0.112R t+0.6 PF1.16 DD192R
-      SHORT: latih n 3908 (15.7/hr) WR27% -0.170R t-1.2 PF0.78 DD1024R | UJI n 2929 (27.4/hr) WR29% -0.076R t-0.5 PF0.90 DD713R
-breakout (55, 2.5, 2.0) rr>=0 tren4h0 adx>=25
-   latih n 6795 (27.3/hr) WR37% +0.026R t+0.2 PF1.04 DD790R | bagian -0.14 +0.07 +0.14
-   UJI   n 4016 (37.6/hr) WR35% -0.034R t-0.3 PF0.95 DD639R
-   dgn batas 3/arah/4jam: latih n 1791 (7.2/hr) WR37% +0.013R t+0.2 PF1.02 DD148R | UJI n  930 (8.7/hr) WR37% +0.030R t+0.3 PF1.05 DD127R
-      koin 1-30: latih n 1327 (5.3/hr) WR38% +0.062R t+0.5 PF1.10 DD171R | UJI n  743 (7.0/hr) WR34% -0.045R t-0.3 PF0.93 DD159R
-      31-80: latih n 2040 (8.2/hr) WR36% +0.007R t+0.1 PF1.01 DD282R | UJI n 1233 (11.5/hr) WR33% -0.101R t-0.9 PF0.85 DD191R
-      81+: latih n 3428 (13.7/hr) WR37% +0.023R t+0.2 PF1.03 DD373R | UJI n 2040 (19.1/hr) WR37% +0.010R t+0.1 PF1.02 DD290R
-      LONG: latih n 2887 (11.6/hr) WR43% +0.221R t+1.5 PF1.37 DD173R | UJI n 1087 (10.2/hr) WR36% +0.024R t+0.2 PF1.04 DD185R
-      SHORT: latih n 3908 (15.7/hr) WR32% -0.119R t-0.9 PF0.83 DD875R | UJI n 2929 (27.4/hr) WR35% -0.056R t-0.4 PF0.92 DD639R
-breakout (55, 2.5, 1.5) rr>=0 tren4h0 adx>=25
-   latih n 6795 (27.3/hr) WR43% +0.022R t+0.2 PF1.04 DD618R | bagian -0.05 +0.03 +0.09
-   UJI   n 4016 (37.6/hr) WR41% -0.046R t-0.5 PF0.92 DD528R
-   dgn batas 3/arah/4jam: latih n 1791 (7.2/hr) WR44% +0.033R t+0.7 PF1.06 DD107R | UJI n  930 (8.7/hr) WR42% -0.007R t-0.1 PF0.99 DD103R
-      koin 1-30: latih n 1327 (5.3/hr) WR44% +0.055R t+0.5 PF1.10 DD125R | UJI n  743 (7.0/hr) WR39% -0.084R t-0.7 PF0.87 DD143R
-      31-80: latih n 2040 (8.2/hr) WR43% +0.008R t+0.1 PF1.01 DD232R | UJI n 1233 (11.5/hr) WR39% -0.091R t-0.9 PF0.86 DD163R
-      81+: latih n 3428 (13.7/hr) WR43% +0.018R t+0.2 PF1.03 DD287R | UJI n 2040 (19.1/hr) WR43% -0.006R t-0.1 PF0.99 DD224R
-      LONG: latih n 2887 (11.6/hr) WR49% +0.169R t+1.3 PF1.32 DD182R | UJI n 1087 (10.2/hr) WR41% -0.015R t-0.1 PF0.98 DD163R
-      SHORT: latih n 3908 (15.7/hr) WR39% -0.086R t-0.6 PF0.86 DD676R | UJI n 2929 (27.4/hr) WR41% -0.058R t-0.4 PF0.91 DD528R
-breakout (20, 2.5, 3.0) rr>=0 tren4h0 adx>=25
-   latih n 8035 (32.2/hr) WR30% +0.023R t+0.2 PF1.03 DD1039R | bagian -0.22 +0.10 +0.16
-   UJI   n 4755 (44.5/hr) WR31% +0.030R t+0.3 PF1.04 DD712R
-   dgn batas 3/arah/4jam: latih n 2030 (8.1/hr) WR31% +0.015R t+0.2 PF1.02 DD176R | UJI n 1071 (10.0/hr) WR33% +0.104R t+1.1 PF1.15 DD128R
-      koin 1-30: latih n 1538 (6.2/hr) WR31% +0.083R t+0.6 PF1.12 DD213R | UJI n  855 (8.0/hr) WR30% +0.048R t+0.3 PF1.07 DD191R
-      31-80: latih n 2384 (9.6/hr) WR30% -0.008R t-0.1 PF0.99 DD357R | UJI n 1453 (13.6/hr) WR30% -0.047R t-0.4 PF0.93 DD185R
-      81+: latih n 4113 (16.5/hr) WR30% +0.019R t+0.2 PF1.03 DD511R | UJI n 2447 (22.9/hr) WR32% +0.070R t+0.6 PF1.10 DD338R
-      LONG: latih n 3416 (13.7/hr) WR35% +0.278R t+1.7 PF1.41 DD244R | UJI n 1303 (12.2/hr) WR33% +0.165R t+0.9 PF1.24 DD183R
-      SHORT: latih n 4619 (18.5/hr) WR27% -0.165R t-1.2 PF0.78 DD1155R | UJI n 3452 (32.3/hr) WR31% -0.021R t-0.1 PF0.97 DD712R
-breakout (55, 1.5, 3.0) rr>=0 tren4h0 adx>=25
-   latih n 6795 (27.3/hr) WR28% +0.023R t+0.2 PF1.03 DD1060R | bagian -0.01 -0.04 +0.15
-   UJI   n 4016 (37.6/hr) WR28% +0.004R t+0.0 PF1.01 DD542R
-   dgn batas 3/arah/4jam: latih n 1791 (7.2/hr) WR27% -0.020R t-0.3 PF0.97 DD146R | UJI n  930 (8.7/hr) WR28% +0.022R t+0.2 PF1.03 DD147R
-      koin 1-30: latih n 1327 (5.3/hr) WR28% +0.022R t+0.2 PF1.03 DD267R | UJI n  743 (7.0/hr) WR27% -0.009R t-0.1 PF0.99 DD161R
-      31-80: latih n 2040 (8.2/hr) WR28% +0.025R t+0.2 PF1.03 DD327R | UJI n 1233 (11.5/hr) WR26% -0.064R t-0.4 PF0.92 DD189R
-      81+: latih n 3428 (13.7/hr) WR29% +0.023R t+0.2 PF1.03 DD479R | UJI n 2040 (19.1/hr) WR29% +0.050R t+0.4 PF1.07 DD230R
-      LONG: latih n 2887 (11.6/hr) WR32% +0.185R t+1.1 PF1.25 DD247R | UJI n 1087 (10.2/hr) WR26% -0.020R t-0.1 PF0.97 DD200R
-      SHORT: latih n 3908 (15.7/hr) WR25% -0.097R t-0.6 PF0.88 DD998R | UJI n 2929 (27.4/hr) WR29% +0.013R t+0.1 PF1.02 DD542R
-breakout (55, 2.5, 3.0) rr>=0 tren4h0 adx>=20
-   latih n 8423 (33.8/hr) WR30% +0.020R t+0.2 PF1.03 DD1100R | bagian -0.22 +0.13 +0.12
-   UJI   n 5041 (47.2/hr) WR30% -0.013R t-0.1 PF0.98 DD759R
-   dgn batas 3/arah/4jam: latih n 1985 (8.0/hr) WR31% +0.031R t+0.4 PF1.04 DD199R | UJI n 1022 (9.6/hr) WR32% +0.084R t+0.9 PF1.12 DD122R
-      koin 1-30: latih n 1631 (6.5/hr) WR31% +0.076R t+0.6 PF1.11 DD228R | UJI n  912 (8.5/hr) WR30% +0.019R t+0.1 PF1.03 DD191R
-      31-80: latih n 2519 (10.1/hr) WR29% -0.033R t-0.3 PF0.95 DD433R | UJI n 1573 (14.7/hr) WR28% -0.119R t-1.0 PF0.84 DD273R
-      81+: latih n 4273 (17.1/hr) WR31% +0.030R t+0.3 PF1.04 DD532R | UJI n 2556 (23.9/hr) WR31% +0.040R t+0.4 PF1.06 DD335R
-      LONG: latih n 3381 (13.6/hr) WR35% +0.293R t+1.7 PF1.43 DD215R | UJI n 1242 (11.6/hr) WR31% +0.087R t+0.4 PF1.12 DD241R
-      SHORT: latih n 5042 (20.2/hr) WR27% -0.163R t-1.1 PF0.78 DD1264R | UJI n 3799 (35.6/hr) WR30% -0.046R t-0.3 PF0.94 DD759R
+== 4h breakout: 36 varian, rata-rata latih -0.026R UJI +0.079R | dgn batas bot latih +0.013R UJI +0.036R | UJI positif 27 | LOLOS 0. 4 teratas menurut LATIH:
+4h breakout (20, 1.5, 3.0) rr>=0 tren4h0 adx>=0
+   latih n 9248 (19.0/hr) WR30% +0.061R t+0.7 PF1.08 DD953R | bagian +0.20 -0.04 +0.05 | UJI n 5061 (24.3/hr) WR28% -0.016R t-0.2 PF0.98 DD482R
+   dgn batas bot: latih n 2774 (5.7/hr) WR30% +0.081R t+1.3 PF1.11 DD193R | UJI n 1622 (7.8/hr) WR29% +0.025R t+0.3 PF1.03 DD158R
+   dgn batas bot, 2 tahun: n 4396 (6.3/hr) WR29% +0.061R t+1.2 PF1.08 DD193R | per periode +0.12 -0.07 +0.03 +0.10 +0.06 +0.09
+      LONG dgn batas bot: latih n 1235 (2.5/hr) WR28% +0.040R t+0.5 PF1.05 DD133R | UJI n  730 (3.5/hr) WR28% +0.064R t+0.6 PF1.09 DD128R
+      SHORT dgn batas bot: latih n 1539 (3.2/hr) WR32% +0.114R t+1.3 PF1.16 DD191R | UJI n  892 (4.3/hr) WR29% -0.007R t-0.1 PF0.99 DD173R
+4h breakout (20, 1.5, 2.0) rr>=0 tren4h0 adx>=0
+   latih n 9248 (19.0/hr) WR36% +0.034R t+0.4 PF1.05 DD855R | bagian +0.17 -0.05 +0.01 | UJI n 5061 (24.3/hr) WR34% -0.069R t-0.8 PF0.90 DD521R
+   dgn batas bot: latih n 2774 (5.7/hr) WR37% +0.059R t+1.1 PF1.09 DD153R | UJI n 1622 (7.8/hr) WR34% -0.041R t-0.7 PF0.94 DD147R
+   dgn batas bot, 2 tahun: n 4396 (6.3/hr) WR36% +0.022R t+0.6 PF1.03 DD169R | per periode +0.15 -0.11 +0.05 +0.06 +0.01 -0.02
+      LONG dgn batas bot: latih n 1235 (2.5/hr) WR35% +0.009R t+0.1 PF1.01 DD123R | UJI n  730 (3.5/hr) WR35% -0.005R t-0.1 PF0.99 DD120R
+      SHORT dgn batas bot: latih n 1539 (3.2/hr) WR39% +0.100R t+1.3 PF1.16 DD138R | UJI n  892 (4.3/hr) WR34% -0.071R t-0.8 PF0.90 DD143R
+4h breakout (55, 1.5, 3.0) rr>=0 tren4h0 adx>=0
+   latih n 6146 (12.6/hr) WR28% +0.014R t+0.1 PF1.02 DD704R | bagian +0.15 -0.18 +0.09 | UJI n 3102 (14.9/hr) WR30% +0.047R t+0.4 PF1.06 DD262R
+   dgn batas bot: latih n 2127 (4.4/hr) WR29% +0.075R t+1.1 PF1.10 DD159R | UJI n 1225 (5.9/hr) WR29% +0.037R t+0.4 PF1.05 DD125R
+   dgn batas bot, 2 tahun: n 3352 (4.8/hr) WR29% +0.061R t+1.1 PF1.08 DD171R | per periode +0.20 -0.08 -0.01 +0.06 +0.03 +0.12
+      LONG dgn batas bot: latih n  954 (2.0/hr) WR27% -0.001R t-0.0 PF1.00 DD110R | UJI n  569 (2.7/hr) WR28% +0.035R t+0.3 PF1.05 DD91R
+      SHORT dgn batas bot: latih n 1173 (2.4/hr) WR31% +0.138R t+1.3 PF1.20 DD153R | UJI n  656 (3.1/hr) WR30% +0.039R t+0.3 PF1.05 DD144R
+4h breakout (20, 1.5, 1.5) rr>=0 tren4h0 adx>=0
+   latih n 9248 (19.0/hr) WR42% +0.008R t+0.1 PF1.01 DD761R | bagian +0.11 -0.06 -0.00 | UJI n 5061 (24.3/hr) WR40% -0.055R t-0.7 PF0.91 DD481R
+   dgn batas bot: latih n 2774 (5.7/hr) WR43% +0.036R t+0.8 PF1.06 DD122R | UJI n 1622 (7.8/hr) WR41% -0.020R t-0.4 PF0.97 DD124R
+   dgn batas bot, 2 tahun: n 4396 (6.3/hr) WR42% +0.015R t+0.4 PF1.03 DD154R | per periode +0.10 -0.14 +0.06 +0.04 -0.01 +0.02
+      LONG dgn batas bot: latih n 1235 (2.5/hr) WR40% -0.036R t-0.6 PF0.94 DD138R | UJI n  730 (3.5/hr) WR42% +0.016R t+0.2 PF1.03 DD86R
+      SHORT dgn batas bot: latih n 1539 (3.2/hr) WR46% +0.093R t+1.5 PF1.17 DD100R | UJI n  892 (4.3/hr) WR40% -0.050R t-0.6 PF0.92 DD135R
+
+== 1h mr: 116 varian, rata-rata latih -0.007R UJI -0.080R | dgn batas bot latih -0.075R UJI -0.082R | UJI positif 7 | LOLOS 0. 4 teratas menurut LATIH:
+1h mr (2.0, 14, 30, 2.5, 0) rr>=1.3 tren4h1 adx>=0
+   latih n  343 (0.7/hr) WR56% +0.293R t+2.0 PF1.74 DD15R | bagian +0.45 +0.32 +0.01 | UJI n  128 (0.6/hr) WR33% -0.298R t-1.7 PF0.57 DD44R
+   dgn batas bot: latih n  153 (0.3/hr) WR46% +0.042R t+0.4 PF1.08 DD9R | UJI n   94 (0.5/hr) WR40% -0.110R t-0.7 PF0.82 DD17R
+   dgn batas bot, 2 tahun: n  247 (0.4/hr) WR44% -0.016R t-0.2 PF0.97 DD25R | per periode +0.15 -0.17 +0.07 +0.08 -0.19 -0.11
+      LONG dgn batas bot: latih n   38 (0.1/hr) WR26% -0.387R t-2.4 PF0.43 DD18R | UJI n   34 (0.2/hr) WR26% -0.480R t-2.2 PF0.36 DD16R
+      SHORT dgn batas bot: latih n  115 (0.2/hr) WR52% +0.183R t+1.5 PF1.38 DD9R | UJI n   60 (0.3/hr) WR48% +0.100R t+0.5 PF1.19 DD13R
+1h mr (2.0, 14, 30, 1.5, 0) rr>=1.3 tren4h1 adx>=0
+   latih n 1996 (4.1/hr) WR45% +0.159R t+1.7 PF1.27 DD106R | bagian +0.27 +0.28 -0.06 | UJI n  975 (4.7/hr) WR43% +0.038R t+0.4 PF1.06 DD70R
+   dgn batas bot: latih n  927 (1.9/hr) WR42% +0.016R t+0.3 PF1.03 DD49R | UJI n  493 (2.4/hr) WR41% -0.031R t-0.4 PF0.95 DD53R
+   dgn batas bot, 2 tahun: n 1420 (2.0/hr) WR41% -0.000R t-0.0 PF1.00 DD76R | per periode +0.05 -0.26 +0.09 +0.02 -0.03 -0.01
+      LONG dgn batas bot: latih n  303 (0.6/hr) WR37% -0.109R t-1.3 PF0.84 DD53R | UJI n  138 (0.7/hr) WR35% -0.170R t-1.3 PF0.76 DD31R
+      SHORT dgn batas bot: latih n  624 (1.3/hr) WR44% +0.077R t+1.0 PF1.13 DD37R | UJI n  355 (1.7/hr) WR43% +0.023R t+0.3 PF1.04 DD30R
+1h mr (2.0, 14, 30, 2.5, 0) rr>=0.8 tren4h1 adx>=0
+   latih n 1922 (4.0/hr) WR55% +0.097R t+1.4 PF1.22 DD83R | bagian +0.20 +0.16 -0.05 | UJI n  946 (4.5/hr) WR54% +0.019R t+0.2 PF1.04 DD60R
+   dgn batas bot: latih n  900 (1.9/hr) WR53% +0.009R t+0.2 PF1.02 DD39R | UJI n  478 (2.3/hr) WR51% -0.032R t-0.6 PF0.93 DD44R
+   dgn batas bot, 2 tahun: n 1378 (2.0/hr) WR52% -0.005R t-0.2 PF0.99 DD59R | per periode +0.06 -0.14 +0.03 -0.01 -0.02 -0.02
+      LONG dgn batas bot: latih n  289 (0.6/hr) WR48% -0.071R t-1.0 PF0.86 DD40R | UJI n  134 (0.6/hr) WR45% -0.149R t-1.5 PF0.73 DD27R
+      SHORT dgn batas bot: latih n  611 (1.3/hr) WR55% +0.046R t+0.9 PF1.10 DD31R | UJI n  344 (1.7/hr) WR54% +0.013R t+0.2 PF1.03 DD24R
+1h mr (2.0, 7, 20, 2.5, 0) rr>=1.3 tren4h1 adx>=0
+   latih n  335 (0.7/hr) WR56% +0.265R t+1.9 PF1.64 DD18R | bagian +0.44 +0.30 +0.03 | UJI n  129 (0.6/hr) WR31% -0.337R t-1.9 PF0.52 DD47R
+   dgn batas bot: latih n  166 (0.3/hr) WR45% +0.018R t+0.2 PF1.03 DD12R | UJI n   91 (0.4/hr) WR40% -0.129R t-0.8 PF0.79 DD17R
+   dgn batas bot, 2 tahun: n  257 (0.4/hr) WR43% -0.034R t-0.4 PF0.94 DD24R | per periode +0.07 -0.37 +0.09 +0.05 -0.16 -0.12
+      LONG dgn batas bot: latih n   41 (0.1/hr) WR27% -0.361R t-2.3 PF0.46 DD17R | UJI n   32 (0.2/hr) WR28% -0.443R t-1.9 PF0.39 DD14R
+      SHORT dgn batas bot: latih n  125 (0.3/hr) WR51% +0.143R t+1.3 PF1.29 DD12R | UJI n   59 (0.3/hr) WR46% +0.041R t+0.2 PF1.08 DD13R
+
+== 1h pullback: 162 varian, rata-rata latih -0.004R UJI +0.024R | dgn batas bot latih -0.031R UJI -0.046R | UJI positif 10 | LOLOS 0. 4 teratas menurut LATIH:
+1h pullback (45, 2.5, 2.0) rr>=0 tren4h0 adx>=25
+   latih n10001 (20.6/hr) WR37% -0.031R t-0.6 PF0.95 DD662R | bagian -0.03 -0.04 -0.02 | UJI n 4914 (23.6/hr) WR37% -0.015R t-0.2 PF0.98 DD367R
+   dgn batas bot: latih n 3605 (7.4/hr) WR38% +0.011R t+0.3 PF1.02 DD177R | UJI n 1873 (9.0/hr) WR37% -0.019R t-0.4 PF0.97 DD133R
+   dgn batas bot, 2 tahun: n 5478 (7.9/hr) WR38% +0.001R t+0.0 PF1.00 DD177R | per periode -0.02 -0.07 -0.02 +0.08 -0.05 +0.05
+      LONG dgn batas bot: latih n 1348 (2.8/hr) WR36% -0.051R t-0.8 PF0.92 DD198R | UJI n  601 (2.9/hr) WR36% -0.025R t-0.3 PF0.96 DD58R
+      SHORT dgn batas bot: latih n 2257 (4.6/hr) WR40% +0.049R t+0.9 PF1.08 DD122R | UJI n 1272 (6.1/hr) WR38% -0.015R t-0.2 PF0.98 DD106R
+1h pullback (45, 2.5, 2.0) rr>=0 tren4h1 adx>=20
+   latih n15445 (31.8/hr) WR37% -0.018R t-0.3 PF0.97 DD1193R | bagian -0.15 +0.02 +0.05 | UJI n 8033 (38.5/hr) WR38% +0.025R t+0.4 PF1.04 DD569R
+   dgn batas bot: latih n 4295 (8.8/hr) WR38% +0.011R t+0.3 PF1.02 DD264R | UJI n 2229 (10.7/hr) WR39% +0.039R t+0.7 PF1.06 DD178R
+   dgn batas bot, 2 tahun: n 6524 (9.4/hr) WR38% +0.021R t+0.6 PF1.03 DD264R | per periode -0.07 -0.10 -0.00 +0.12 -0.08 +0.17
+      LONG dgn batas bot: latih n 1608 (3.3/hr) WR34% -0.080R t-1.3 PF0.88 DD220R | UJI n  764 (3.7/hr) WR39% +0.071R t+0.8 PF1.12 DD50R
+      SHORT dgn batas bot: latih n 2687 (5.5/hr) WR40% +0.065R t+1.2 PF1.11 DD125R | UJI n 1465 (7.0/hr) WR39% +0.023R t+0.3 PF1.04 DD167R
+1h pullback (45, 2.5, 2.0) rr>=0 tren4h0 adx>=20
+   latih n18342 (37.7/hr) WR37% -0.016R t-0.3 PF0.98 DD1262R | bagian -0.09 -0.01 +0.04 | UJI n 8792 (42.2/hr) WR38% +0.015R t+0.2 PF1.02 DD699R
+   dgn batas bot: latih n 4692 (9.6/hr) WR38% +0.008R t+0.2 PF1.01 DD280R | UJI n 2337 (11.2/hr) WR38% +0.006R t+0.1 PF1.01 DD213R
+   dgn batas bot, 2 tahun: n 7029 (10.1/hr) WR38% +0.007R t+0.2 PF1.01 DD280R | per periode -0.02 -0.14 -0.00 +0.12 -0.11 +0.14
+      LONG dgn batas bot: latih n 1838 (3.8/hr) WR35% -0.075R t-1.3 PF0.89 DD284R | UJI n  821 (3.9/hr) WR38% +0.030R t+0.3 PF1.05 DD55R
+      SHORT dgn batas bot: latih n 2854 (5.9/hr) WR40% +0.062R t+1.2 PF1.10 DD122R | UJI n 1516 (7.3/hr) WR38% -0.006R t-0.1 PF0.99 DD178R
+1h pullback (45, 2.5, 2.0) rr>=0 tren4h1 adx>=0
+   latih n28301 (58.2/hr) WR37% +0.011R t+0.2 PF1.02 DD1874R | bagian -0.14 +0.02 +0.11 | UJI n15014 (72.0/hr) WR39% +0.051R t+0.8 PF1.08 DD1422R
+   dgn batas bot: latih n 5237 (10.8/hr) WR37% +0.004R t+0.1 PF1.01 DD295R | UJI n 2647 (12.7/hr) WR37% +0.002R t+0.0 PF1.00 DD241R
+   dgn batas bot, 2 tahun: n 7884 (11.3/hr) WR37% +0.003R t+0.1 PF1.01 DD295R | per periode -0.06 -0.10 -0.05 +0.12 -0.05 +0.10
+      LONG dgn batas bot: latih n 2071 (4.3/hr) WR35% -0.055R t-1.0 PF0.92 DD240R | UJI n 1002 (4.8/hr) WR33% -0.087R t-1.2 PF0.87 DD103R
+      SHORT dgn batas bot: latih n 3166 (6.5/hr) WR38% +0.042R t+0.8 PF1.07 DD173R | UJI n 1645 (7.9/hr) WR40% +0.057R t+0.8 PF1.09 DD154R
+
+== 1h breakout: 72 varian, rata-rata latih -0.023R UJI -0.027R | dgn batas bot latih +0.021R UJI -0.031R | UJI positif 13 | LOLOS 0. 4 teratas menurut LATIH:
+1h breakout (55, 2.5, 3.0) rr>=0 tren4h1 adx>=0
+   latih n17015 (35.0/hr) WR30% -0.015R t-0.2 PF0.98 DD1616R | bagian +0.07 -0.18 +0.07 | UJI n 8828 (42.3/hr) WR28% -0.068R t-0.8 PF0.91 DD894R
+   dgn batas bot: latih n 3394 (7.0/hr) WR33% +0.126R t+2.2 PF1.18 DD164R | UJI n 1943 (9.3/hr) WR31% +0.050R t+0.7 PF1.07 DD155R
+   dgn batas bot, 2 tahun: n 5337 (7.7/hr) WR32% +0.098R t+2.2 PF1.14 DD172R | per periode +0.13 +0.04 +0.04 +0.17 +0.06 +0.11
+      LONG dgn batas bot: latih n 1542 (3.2/hr) WR31% +0.077R t+1.0 PF1.11 DD131R | UJI n  880 (4.2/hr) WR30% +0.054R t+0.5 PF1.07 DD127R
+      SHORT dgn batas bot: latih n 1852 (3.8/hr) WR36% +0.167R t+2.0 PF1.25 DD157R | UJI n 1063 (5.1/hr) WR31% +0.046R t+0.5 PF1.06 DD158R
+1h breakout (55, 2.5, 3.0) rr>=0 tren4h0 adx>=20
+   latih n18042 (37.1/hr) WR31% +0.017R t+0.2 PF1.02 DD1834R | bagian +0.21 -0.26 +0.10 | UJI n 8135 (39.0/hr) WR30% +0.007R t+0.1 PF1.01 DD812R
+   dgn batas bot: latih n 3593 (7.4/hr) WR33% +0.117R t+2.2 PF1.17 DD181R | UJI n 1913 (9.2/hr) WR29% -0.017R t-0.2 PF0.98 DD191R
+   dgn batas bot, 2 tahun: n 5506 (7.9/hr) WR32% +0.071R t+1.6 PF1.10 DD206R | per periode +0.14 +0.05 -0.04 +0.21 +0.01 +0.05
+      LONG dgn batas bot: latih n 1751 (3.6/hr) WR32% +0.138R t+1.8 PF1.20 DD156R | UJI n  885 (4.2/hr) WR27% -0.026R t-0.2 PF0.97 DD123R
+      SHORT dgn batas bot: latih n 1842 (3.8/hr) WR34% +0.098R t+1.3 PF1.14 DD156R | UJI n 1028 (4.9/hr) WR30% -0.009R t-0.1 PF0.99 DD162R
+1h breakout (55, 2.5, 3.0) rr>=0 tren4h0 adx>=0
+   latih n21387 (44.0/hr) WR31% +0.005R t+0.1 PF1.01 DD2033R | bagian +0.17 -0.22 +0.08 | UJI n10068 (48.3/hr) WR29% -0.019R t-0.2 PF0.97 DD964R
+   dgn batas bot: latih n 3945 (8.1/hr) WR33% +0.109R t+2.1 PF1.16 DD205R | UJI n 2097 (10.1/hr) WR30% +0.019R t+0.3 PF1.03 DD165R
+   dgn batas bot, 2 tahun: n 6042 (8.7/hr) WR32% +0.078R t+1.9 PF1.11 DD205R | per periode +0.13 +0.04 -0.03 +0.20 +0.02 +0.09
+      LONG dgn batas bot: latih n 1855 (3.8/hr) WR31% +0.112R t+1.5 PF1.16 DD172R | UJI n  934 (4.5/hr) WR28% -0.036R t-0.3 PF0.95 DD139R
+      SHORT dgn batas bot: latih n 2090 (4.3/hr) WR34% +0.106R t+1.4 PF1.16 DD161R | UJI n 1163 (5.6/hr) WR32% +0.063R t+0.7 PF1.09 DD131R
+1h breakout (55, 2.5, 3.0) rr>=0 tren4h1 adx>=20
+   latih n14249 (29.3/hr) WR31% -0.006R t-0.1 PF0.99 DD1468R | bagian +0.11 -0.21 +0.08 | UJI n 7059 (33.9/hr) WR28% -0.060R t-0.7 PF0.92 DD800R
+   dgn batas bot: latih n 3106 (6.4/hr) WR33% +0.116R t+2.0 PF1.17 DD161R | UJI n 1783 (8.6/hr) WR29% +0.020R t+0.3 PF1.03 DD158R
+   dgn batas bot, 2 tahun: n 4889 (7.0/hr) WR32% +0.081R t+1.8 PF1.12 DD174R | per periode +0.13 +0.04 -0.02 +0.16 +0.08 +0.07
+      LONG dgn batas bot: latih n 1456 (3.0/hr) WR31% +0.087R t+1.1 PF1.12 DD130R | UJI n  836 (4.0/hr) WR30% +0.066R t+0.6 PF1.09 DD109R
+      SHORT dgn batas bot: latih n 1650 (3.4/hr) WR35% +0.142R t+1.6 PF1.21 DD150R | UJI n  947 (4.5/hr) WR29% -0.020R t-0.2 PF0.97 DD186R
+
+== SEMUA YANG LOLOS: 39 (menurut t 2 tahun, maks 25)
+4h pullback (35, 2.0, 1.0) rr>=0 tren4h0 adx>=25 | n 1254 (1.8/hr) WR59% +0.137R t+3.6 PF1.33 DD30R | latih +0.118 UJI +0.164 | periode +0.09 -0.16 +0.17 +0.20 +0.05 +0.23
+4h pullback (35, 2.0, 1.0) rr>=0 tren4h0 adx>=0 | n 1768 (2.5/hr) WR58% +0.123R t+3.5 PF1.29 DD39R | latih +0.116 UJI +0.134 | periode +0.11 -0.09 +0.16 +0.18 +0.02 +0.19
+4h pullback (35, 1.5, 1.0) rr>=0 tren4h0 adx>=25 | n 1254 (1.8/hr) WR58% +0.128R t+3.5 PF1.30 DD32R | latih +0.138 UJI +0.112 | periode +0.11 +0.01 +0.21 +0.20 -0.05 +0.18
+4h pullback (35, 2.0, 1.0) rr>=0 tren4h0 adx>=20 | n 1576 (2.3/hr) WR58% +0.121R t+3.3 PF1.28 DD34R | latih +0.105 UJI +0.145 | periode +0.11 -0.17 +0.14 +0.19 +0.02 +0.22
+4h pullback (35, 2.5, 1.0) rr>=0 tren4h0 adx>=0 | n 1768 (2.5/hr) WR57% +0.115R t+3.3 PF1.27 DD36R | latih +0.114 UJI +0.116 | periode +0.13 -0.19 +0.18 +0.15 +0.03 +0.17
+4h pullback (35, 2.5, 1.0) rr>=0 tren4h0 adx>=25 | n 1254 (1.8/hr) WR58% +0.119R t+3.1 PF1.29 DD35R | latih +0.111 UJI +0.131 | periode +0.13 -0.28 +0.18 +0.15 +0.05 +0.18
+4h pullback (35, 2.5, 1.0) rr>=0 tren4h0 adx>=20 | n 1576 (2.3/hr) WR57% +0.111R t+3.0 PF1.27 DD40R | latih +0.108 UJI +0.117 | periode +0.12 -0.23 +0.16 +0.16 +0.00 +0.19
+4h pullback (35, 2.0, 2.0) rr>=0 tren4h0 adx>=20 | n 1576 (2.3/hr) WR44% +0.166R t+3.0 PF1.30 DD73R | latih +0.150 UJI +0.191 | periode +0.17 -0.34 +0.19 +0.26 +0.06 +0.28
+4h pullback (35, 1.5, 1.0) rr>=0 tren4h0 adx>=0 | n 1768 (2.5/hr) WR57% +0.103R t+2.9 PF1.23 DD40R | latih +0.101 UJI +0.105 | periode +0.11 -0.01 +0.13 +0.17 -0.04 +0.16
+4h pullback (35, 2.0, 2.0) rr>=0 tren4h0 adx>=0 | n 1768 (2.5/hr) WR43% +0.156R t+2.9 PF1.28 DD80R | latih +0.141 UJI +0.178 | periode +0.15 -0.24 +0.21 +0.22 +0.04 +0.26
+4h pullback (35, 2.0, 1.5) rr>=0 tren4h0 adx>=25 | n 1254 (1.8/hr) WR49% +0.145R t+2.9 PF1.28 DD48R | latih +0.111 UJI +0.192 | periode +0.11 -0.28 +0.17 +0.19 +0.05 +0.28
+4h pullback (35, 2.0, 1.5) rr>=0 tren4h0 adx>=0 | n 1768 (2.5/hr) WR48% +0.127R t+2.9 PF1.24 DD54R | latih +0.112 UJI +0.149 | periode +0.08 -0.18 +0.19 +0.19 +0.01 +0.22
+4h pullback (35, 2.0, 1.5) rr>=0 tren4h0 adx>=20 | n 1576 (2.3/hr) WR48% +0.132R t+2.9 PF1.25 DD61R | latih +0.113 UJI +0.159 | periode +0.10 -0.24 +0.15 +0.23 +0.01 +0.25
+4h pullback (35, 2.0, 2.0) rr>=0 tren4h0 adx>=25 | n 1254 (1.8/hr) WR44% +0.162R t+2.7 PF1.29 DD60R | latih +0.126 UJI +0.212 | periode +0.13 -0.32 +0.19 +0.20 +0.13 +0.27
+4h pullback (35, 1.5, 1.0) rr>=0 tren4h0 adx>=20 | n 1576 (2.3/hr) WR57% +0.098R t+2.7 PF1.22 DD37R | latih +0.093 UJI +0.106 | periode +0.10 -0.09 +0.13 +0.16 -0.05 +0.17
+4h pullback (35, 2.5, 1.5) rr>=0 tren4h0 adx>=25 | n 1254 (1.8/hr) WR50% +0.122R t+2.5 PF1.25 DD53R | latih +0.086 UJI +0.174 | periode +0.14 -0.34 +0.13 +0.13 +0.11 +0.21
+4h mr (2.5, 14, 30, 1.5, 0) rr>=0.8 tren4h1 adx>=0 | n  319 (0.5/hr) WR50% +0.224R t+2.5 PF1.45 DD16R | latih +0.249 UJI +0.179 | periode +0.24 -0.22 +0.32 +0.36 +0.14 +0.17
+4h mr (2.0, 7, 20, 1.5, 0) rr>=1.0 tren4h1 adx>=0 | n  567 (0.8/hr) WR52% +0.197R t+2.5 PF1.40 DD28R | latih +0.217 UJI +0.159 | periode +0.27 -0.02 +0.20 +0.38 -0.13 +0.30
+4h mr (2.5, 14, 30, 1.5, 0) rr>=1.0 tren4h1 adx>=0 | n  299 (0.4/hr) WR49% +0.229R t+2.5 PF1.45 DD16R | latih +0.248 UJI +0.193 | periode +0.23 -0.22 +0.31 +0.37 +0.18 +0.19
+4h mr (2.0, 7, 20, 1.5, 0) rr>=0.8 tren4h1 adx>=0 | n  654 (0.9/hr) WR53% +0.172R t+2.4 PF1.36 DD29R | latih +0.173 UJI +0.171 | periode +0.27 -0.07 +0.16 +0.28 -0.07 +0.29
+4h pullback (35, 1.5, 1.5) rr>=0 tren4h0 adx>=0 | n 1768 (2.5/hr) WR46% +0.106R t+2.4 PF1.19 DD82R | latih +0.128 UJI +0.071 | periode +0.10 -0.14 +0.20 +0.24 -0.14 +0.19
+4h pullback (35, 1.5, 1.5) rr>=0 tren4h0 adx>=20 | n 1576 (2.3/hr) WR46% +0.109R t+2.3 PF1.20 DD82R | latih +0.127 UJI +0.081 | periode +0.10 -0.22 +0.18 +0.26 -0.17 +0.23
+4h mr (2.0, 7, 20, 1.5, 0) rr>=0 tren4h1 adx>=0 | n  781 (1.1/hr) WR56% +0.141R t+2.3 PF1.31 DD28R | latih +0.134 UJI +0.153 | periode +0.23 -0.15 +0.10 +0.28 -0.06 +0.26
+4h mr (2.0, 14, 30, 1.5, 0) rr>=0.8 tren4h1 adx>=0 | n  317 (0.5/hr) WR53% +0.237R t+2.3 PF1.49 DD19R | latih +0.291 UJI +0.147 | periode +0.30 -0.30 +0.40 +0.48 -0.04 +0.23
+4h mr (2.0, 14, 30, 1.5, 0) rr>=1.0 tren4h1 adx>=0 | n  284 (0.4/hr) WR52% +0.257R t+2.3 PF1.52 DD19R | latih +0.310 UJI +0.168 | periode +0.31 -0.27 +0.42 +0.50 +0.00 +0.25
