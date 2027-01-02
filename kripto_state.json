@@ -1,7 +1,32 @@
 {
  "btc": -1,
  "dicek": {
-  "ADXUSDT|mr1h": 1798884000
+  "ADXUSDT|mr1h": 1798884000,
+  "APEUSDT|mr4h": 1798876800,
+  "ARBUSDT|mr4h": 1798876800,
+  "AVNTUSDT|pb4h": 1798876800,
+  "BNBUSDT|mr4h": 1798876800,
+  "BONKUSDT|mr4h": 1798876800,
+  "BROCCOLI714USDT|mr4h": 1798876800,
+  "CAKEUSDT|mr4h": 1798876800,
+  "DIAUSDT|pb4h": 1798876800,
+  "DOGEUSDT|mr4h": 1798876800,
+  "EDENUSDT|mr4h": 1798876800,
+  "EIGENUSDT|mr4h": 1798876800,
+  "ETHFIUSDT|mr4h": 1798876800,
+  "FILUSDT|mr4h": 1798876800,
+  "GIGGLEUSDT|mr4h": 1798876800,
+  "HBARUSDT|mr4h": 1798876800,
+  "ICPUSDT|mr4h": 1798876800,
+  "MEGAUSDT|mr4h": 1798876800,
+  "MMTUSDT|mr4h": 1798876800,
+  "MORPHOUSDT|mr4h": 1798876800,
+  "PEPEUSDT|mr4h": 1798876800,
+  "POLUSDT|mr4h": 1798876800,
+  "SANDUSDT|mr4h": 1798876800,
+  "SENTUSDT|mr4h": 1798876800,
+  "TWTUSDT|mr4h": 1798876800,
+  "VIRTUALUSDT|mr4h": 1798876800
  },
  "koin": [
   "BTCUSDT",
@@ -169,11 +194,11 @@
  "koin_t": 1798884944,
  "pindai": {
   "1h": {
-   "bar": 1798884000,
+   "bar": 1798887600,
    "gagal": []
   },
   "4h": {
-   "bar": 1798862400,
+   "bar": 1798876800,
    "gagal": []
   }
  },
@@ -188,14 +213,26 @@
    "t": 1798880400,
    "tf": "1h",
    "tp": 0.02505
+  },
+  {
+   "dikirim": 1798891240,
+   "entry": 0.0501,
+   "id": "pb4h",
+   "side": -1,
+   "sl": 0.05716270359324955,
+   "sym": "AVNTUSDT",
+   "t": 1798876800,
+   "tf": "4h",
+   "tp": 0.04263729640675045
   }
  ],
  "terakhir": {
   "ADXUSDT|mr1h": 1798880400,
   "ALGOUSDT|mr4h": 1798862400,
+  "AVNTUSDT|pb4h": 1798876800,
   "BTCUSDT|mr4h": 1798862400,
   "CHIPUSDT|pb1h": 1798880400,
   "JSTUSDT|pb4h": 1798862400
  },
- "tg_offset": 462156800
+ "tg_offset": 462156801
 }
