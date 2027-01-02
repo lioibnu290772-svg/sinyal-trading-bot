@@ -24,8 +24,9 @@ UA = "Mozilla/5.0 (sinyal-kripto-bot)"
 STABIL = {"USDC", "FDUSD", "TUSD", "USDP", "DAI", "EUR", "AEUR", "EURI", "PAXG", "XAUT", "BUSD", "USD1", "USDE",
           "BFUSD", "RLUSD", "XUSD", "UST"}
 JUMLAH_KOIN = 200
+VERSI_KOIN = 3               # naikkan kalau aturan pemilihan koin berubah, supaya daftar langsung dibuat ulang
 MIN_VOLUME = 500_000         # volume 24 jam minimal (USDT), supaya koin yang terlalu sepi tidak ikut
-PARALEL = 8                  # jumlah unduhan bersamaan, supaya 200 koin tetap cepat
+PARALEL = 16                 # jumlah unduhan bersamaan, supaya 200 koin tetap cepat
 # token saham di Binance (akhiran B), bukan kripto
 TOKEN_SAHAM = {x + "B" for x in ("NVDA", "TSLA", "AAPL", "MSFT", "AMZN", "GOOGL", "META", "MSTR", "COIN", "HOOD",
                                  "CRCL", "SPY", "QQQ", "SNDK", "SPCX", "SOXL", "SOXS", "ANT")}
@@ -33,15 +34,17 @@ BIAYA = 0.0012               # perkiraan biaya + slippage per trade (0.12% dari 
 MAKS_KEJAR = 0.35            # jangan kirim kalau harga live sudah bergerak >35% dari entry ke TP
 
 # Strategi terpilih dari riset (diisi setelah riset): lihat STRATEGI di bawah.
-# 2 Jan 2027: diganti dari 4 jam ke 1 jam atas permintaan pemilik. Di riset 17 Des 2026 hasil 1 jam lebih tipis daripada 4 jam.
+# 2 Jan 2027: riset 1 jam setahun (163 koin, 426 varian): tidak ada varian yang untung di semua bagian data. Pullback 1 jam
+# dicabut karena rugi (-0.11R di data latih). Pantulan Bollinger dengan R:R minimal 1 hasilnya sekitar impas.
 STRATEGI = [
-    dict(id="mr1h", tf="1h", strat="mr", prm=(2.0, 7, 20, 2.5, 0), horizon=48, cd=4,
+    dict(id="mr1h", tf="1h", strat="mr", prm=(2.0, 7, 20, 2.5, 0), horizon=48, cd=4, min_rr=1.0,
          ket="Pantulan Bollinger 1 jam + filter tren BTC", horizon_teks="2 hari",
-         catatan="Backtest 30 koin (rata-rata 8 varian 1 jam): +0.20R di data uji, tetapi -0.02R di data latih. Belum terbukti stabil."),
-    dict(id="pb1h", tf="1h", strat="pullback", prm=(35, 1.5, 1.0), horizon=96, cd=4,
-         ket="Pullback searah tren 1 jam + filter tren BTC", horizon_teks="4 hari",
-         catatan="Backtest 30 koin: winrate \u00b157%, rata-rata hanya +0.06R per sinyal di data uji. Untungnya tipis."),
+         catatan="Uji setahun, 163 koin: winrate \u00b150%, hasil rata-rata sekitar impas (+0.02R data latih, 0.00R data uji). "
+                 "Belum terbukti untung."),
 ]
+# sudah tidak mengirim sinyal, hanya supaya sinyal lama tetap bisa dinilai di /rekap
+STRATEGI_LAMA = [dict(id="pb1h", tf="1h", horizon=96)]
+MAKS_LEVERAGE = 3
 MAKS_PER_ARAH = 3            # maks sinyal baru per arah (LONG/SHORT) per 4 jam: koin kripto bergerak bareng
 TF_DETIK = {"15m": 900, "1h": 3600, "4h": 14400}
 
@@ -119,17 +122,22 @@ def jam(t):
 # ---------------------------------------------------------------- data
 def top_koin(state):
     """Koin USDT volume terbesar 24 jam, maks JUMLAH_KOIN (diperbarui tiap 6 jam)."""
-    if state.get("koin") and state.get("koin_n") == JUMLAH_KOIN and time.time() - state.get("koin_t", 0) < 6 * 3600:
+    umur = time.time() - state.get("koin_t", 0)
+    awal_jam = time.time() % 3600 < 600         # menit 0-10: candle baru tutup, utamakan kirim sinyal dulu
+    if state.get("koin") and state.get("koin_n") == VERSI_KOIN and umur < (12 if awal_jam else 6) * 3600:
         return state["koin"], False
     d = http_json(f"{BINANCE}/ticker/24hr")
     rows = [x for x in d if x["symbol"].endswith("USDT") and x["symbol"][:-4] not in STABIL and x["symbol"][:-4] not in TOKEN_SAHAM
             and float(x["quoteVolume"]) >= MIN_VOLUME
             and "USD" not in x["symbol"][:-4] and len(x["symbol"][:-4]) >= 2
             and not any(k in x["symbol"] for k in ("UP", "DOWN", "BULL", "BEAR"))]
+    kini = time.time()                          # koin yang sudah dihentikan Binance: harga terakhirnya basi
+    rows = [x for x in rows if kini - x.get("closeTime", kini * 1000) / 1000 < 3600]
     rows.sort(key=lambda x: -float(x["quoteVolume"]))
     def cukup_lama(sym):                         # koin baru (riwayat < 200 hari) dilewati
         try:
-            return len(http_json(f"{BINANCE}/klines?symbol={sym}&interval=1d&limit=200", tries=2)) >= 200
+            d = http_json(f"{BINANCE}/klines?symbol={sym}&interval=1d&limit=200", tries=2)
+            return len(d) >= 200 and time.time() - int(d[-1][0]) / 1000 < 2 * 86400
         except Exception:
             return False
 
@@ -141,7 +149,7 @@ def top_koin(state):
         raise RuntimeError("Daftar koin kosong: data Binance gagal diambil")
     state["koin"] = koin
     state["koin_t"] = int(time.time())
-    state["koin_n"] = JUMLAH_KOIN
+    state["koin_n"] = VERSI_KOIN
     return state["koin"], True
 
 
@@ -159,7 +167,7 @@ def unduh_semua(koin, tf):
     """Candle semua koin sekaligus: {simbol: candles}. Koin yang gagal tidak dimasukkan."""
     def satu(sym):
         try:
-            return sym, candles(sym, tf, 400)
+            return sym, candles(sym, tf, 300)
         except Exception as e:
             print("Data gagal:", sym, e)
             return sym, None
@@ -266,16 +274,17 @@ def pesan(sym, st, side, entry, sl, tp, alasan, t_bar, live=None):
     tp_pct = abs(tp - entry) / entry * 100
     jenis = "\U0001f7e2 LONG" if buy else "\U0001f534 SHORT"
     pasar = "\u2705 Bisa SPOT (beli koinnya) atau futures long" if buy else "\u26a0\ufe0f Hanya FUTURES (short), tidak bisa spot"
-    lev = max(1, min(10, int(10 / max(sl_pct, 0.5))))
+    lev = max(1, min(MAKS_LEVERAGE, int(10 / max(sl_pct, 0.5))))
+    posisi = 1 / sl_pct * 100                   # % modal supaya rugi di SL = 1% modal
     teks = (f"{jenis} {nama}/USDT ({st['tf']}) \u00b7 {jam(t_bar + TF_DETIK[st['tf']])} WIB\n"
             f"Strategi: {st['ket']}\n{pasar}\n\n"
             f"{alasan} R:R {rr:.2f}. {st['catatan']}"
-            + (" Catatan: di backtest bagian akhir (pasar turun), sinyal LONG lebih lemah daripada SHORT; pakai lot kecil." if buy else "")
+            + (" Catatan: di backtest, sinyal LONG lebih lemah daripada SHORT; pakai lot kecil." if buy else "")
             + "\n\n"
             f"Entry: {fmt(entry)}" + (" (harga live saat dikirim)" if live else "") + "\n"
             f"TP: {fmt(tp)} ({'+' if buy else '-'}{tp_pct:.2f}%)\n"
             f"SL: {fmt(sl)} ({'-' if buy else '+'}{sl_pct:.2f}%)\n\n"
-            f"Futures: jaga risiko \u22641-2% modal per trade; dengan SL {sl_pct:.1f}% leverage maks \u00b1{lev}x. "
+            f"Futures: nilai posisi maks {posisi:.0f}% modal (rugi di SL = 1% modal), leverage maks {lev}x, margin isolated. "
             f"Kalau {st['horizon_teks']} belum kena TP/SL, pertimbangkan tutup.\n"
             f"Sinyal bantu, bukan saran keuangan.")
     return teks
@@ -298,31 +307,37 @@ def cek_strategi(state, koin, st, btc, data, kirim_sinyal=True):
             continue
         side, sl, tp, alasan = hasil
         key = f"{sym}|{st['id']}"
-        if side * btc <= 0:
-            if c[i][0] > state.get("terakhir", {}).get(key, 0):
-                print("Dilewati (melawan / tanpa tren BTC):", key, side)
-                state.setdefault("terakhir", {})[key] = c[i][0]
-            continue
-        baru = [r for r in state.get("riwayat", []) if r["side"] == side and time.time() - r["dikirim"] < 4 * 3600]
-        if len(baru) >= MAKS_PER_ARAH:
-            print("Dilewati (sudah banyak sinyal searah):", key); continue
-        if c[i][0] <= state.get("terakhir", {}).get(key, 0):
-            continue                     # sudah diproses
-        if c[i][0] - state.get("terakhir", {}).get(key, 0) <= st["cd"] * TF_DETIK[st["tf"]]:
-            state.setdefault("terakhir", {})[key] = c[i][0]
-            continue                     # jeda antar sinyal koin yang sama
-        state.setdefault("terakhir", {})[key] = c[i][0]
+        bar = c[i][0]
+        if state.setdefault("dicek", {}).get(key) == bar:
+            continue                     # candle ini sudah diputuskan
         live = harga_live(sym)
         entry = live or c[i][4]
-        if (entry - sl) * side <= 0 or (tp - entry) * side <= 0:
-            print("Dilewati (harga sudah lewat SL/TP):", key); continue
-        if (entry - c[i][4]) * side > MAKS_KEJAR * abs(tp - c[i][4]):
-            print("Dilewati (harga sudah lari):", key); continue
+        baru = [r for r in state.get("riwayat", []) if r["side"] == side and time.time() - r["dikirim"] < 4 * 3600]
+        if side * btc <= 0:
+            lewat = "melawan / tanpa tren BTC"
+        elif (entry - sl) * side <= 0 or (tp - entry) * side <= 0:
+            lewat = "harga sudah lewat SL/TP"
+        elif (entry - c[i][4]) * side > MAKS_KEJAR * abs(tp - c[i][4]):
+            lewat = "harga sudah lari"
+        elif abs(tp - entry) / abs(entry - sl) < st["min_rr"]:
+            lewat = f"R:R {abs(tp - entry) / abs(entry - sl):.2f} terlalu kecil"
+        elif bar - state.get("terakhir", {}).get(key, 0) <= st["cd"] * TF_DETIK[st["tf"]]:
+            lewat = "jeda koin yang sama"
+        elif len(baru) >= MAKS_PER_ARAH:
+            lewat = "sudah banyak sinyal searah"
+        else:
+            lewat = None
+        if lewat:
+            print(f"Dilewati ({lewat}):", key, side)
+            state["dicek"][key] = bar
+            continue
         if not kirim_sinyal:
             continue
         kirim(pesan(sym, st, side, entry, sl, tp, alasan + f" Tren BTC 4 jam sedang {'naik' if btc > 0 else 'turun'}, searah sinyal.",
-                    c[i][0], live))
-        state.setdefault("riwayat", []).append(dict(sym=sym, id=st["id"], tf=st["tf"], t=c[i][0], side=side,
+                    bar, live))
+        state["dicek"][key] = bar
+        state.setdefault("terakhir", {})[key] = bar
+        state.setdefault("riwayat", []).append(dict(sym=sym, id=st["id"], tf=st["tf"], t=bar, side=side,
                                                     entry=entry, sl=sl, tp=tp, dikirim=int(time.time())))
         terkirim.append(sym)
         print("Terkirim:", key, side)
@@ -358,7 +373,7 @@ def kirim_rekap(state, hari=7):
     daftar = [r for r in state.get("riwayat", []) if r["dikirim"] >= batas]
     if not daftar:
         kirim(f"\U0001f4d2 Rekap {hari} hari: belum ada sinyal kripto yang terkirim."); return
-    peta = {s["id"]: s for s in STRATEGI}
+    peta = {s["id"]: s for s in STRATEGI + STRATEGI_LAMA}
     hit = {"TP": 0, "SL": 0, "KEDALUWARSA": 0, "BERJALAN": 0, "?": 0}
     tot, baris = 0.0, []
     for r in daftar:
@@ -421,7 +436,7 @@ def kirim_pasar(state):
 def scan_sekarang(state):
     koin, _ = top_koin(state)
     temuan = []
-    for st in STRATEGI:
+    for st in STRATEGI + STRATEGI_LAMA:
         for r in state.get("riwayat", []):
             if r["id"] != st["id"] or time.time() - r["dikirim"] > st["horizon"] * TF_DETIK[r["tf"]]:
                 continue
@@ -457,6 +472,17 @@ def main():
         print("Secret TELEGRAM_TOKEN_KRIPTO belum diisi: bot kripto belum jalan.")
         return
     lama = json.dumps(state, sort_keys=True)
+    try:
+        jalan(state)
+    finally:                             # simpan walau gagal di tengah, supaya sinyal yang sudah terkirim tidak dikirim ulang
+        batas = time.time() - 30 * 86400
+        state["riwayat"] = [r for r in state.get("riwayat", []) if r["dikirim"] >= batas]
+        state["dicek"] = {k: v for k, v in state.get("dicek", {}).items() if time.time() - v < 2 * 86400}
+        if json.dumps(state, sort_keys=True) != lama:
+            json.dump(state, open(STATE_FILE, "w"), indent=1, sort_keys=True)
+
+
+def jalan(state):
     koin, baru = top_koin(state)
     minta = perintah_baru(state)
     if "scan" in minta:
@@ -465,24 +491,30 @@ def main():
         kirim_rekap(state)
     if "pasar" in minta:
         kirim_pasar(state)
-    try:
-        btc = tren_btc()
-    except Exception as e:
-        print("Tren BTC gagal:", e); btc = 0
+    for tf in sorted({s["tf"] for s in STRATEGI}):
+        bar = int(time.time()) // TF_DETIK[tf] * TF_DETIK[tf] - TF_DETIK[tf]      # candle tertutup terakhir
+        catat = state.setdefault("pindai", {}).get(tf, {})
+        sisa = [k for k in catat["gagal"] if k in koin] if catat.get("bar") == bar else koin
+        if not sisa:
+            print(f"Candle {tf} ini sudah dipindai, menunggu candle berikutnya.")
+            continue
+        perbarui_btc(state)
+        data = unduh_semua(sisa, tf)
+        print(f"Dipindai {len(sisa)} koin {tf}, data masuk {len(data)}")
+        for st in STRATEGI:
+            if st["tf"] == tf:
+                cek_strategi(state, sisa, st, state["btc"], data)
+        state["pindai"][tf] = {"bar": bar, "gagal": [k for k in sisa if k not in data]}
+
+
+def perbarui_btc(state):
+    btc = tren_btc()                     # kalau gagal, run ini berhenti dan diulang 5 menit lagi
     if btc != state.get("btc"):
         if "btc" in state:
             kirim(f"\U0001f9ed Tren BTC 4 jam berubah jadi {({1: 'NAIK', -1: 'TURUN', 0: 'CAMPURAN'})[btc]}. "
                   + ({1: "Bot sekarang hanya mengirim sinyal LONG (bisa spot).", -1: "Bot sekarang hanya mengirim sinyal SHORT (futures).",
                       0: "Bot berhenti mengirim sinyal baru sampai tren BTC jelas."})[btc])
         state["btc"] = btc
-    data = {tf: unduh_semua(koin, tf) for tf in sorted({s["tf"] for s in STRATEGI})}
-    print(f"Dipantau {len(koin)} koin, data masuk: " + ", ".join(f"{tf} {len(d)}" for tf, d in data.items()))
-    for st in STRATEGI:
-        cek_strategi(state, koin, st, btc, data[st["tf"]])
-    batas = time.time() - 30 * 86400
-    state["riwayat"] = [r for r in state.get("riwayat", []) if r["dikirim"] >= batas]
-    if json.dumps(state, sort_keys=True) != lama:
-        json.dump(state, open(STATE_FILE, "w"), indent=1, sort_keys=True)
 
 
 if __name__ == "__main__":
