@@ -5,7 +5,9 @@ Data: Binance (data-api.binance.vision, real-time, tanpa akun). Memantau sampai 
 terbesar. Strategi & parameter dipilih dari riset (riset.py) di 30 koin terbesar saja.
 
 Perintah Telegram (ke bot @sinyal_kripto_barbar_bot):
-  /start atau /scan  -> scan sekarang: sinyal yang masih valid, atau kondisi koin teratas
+  /sinyal            -> minta sinyal sekarang: sinyal yang masih layak masuk + koin yang hampir memenuhi syarat
+  /sinyal SOL        -> kondisi satu koin
+  /start atau /scan  -> sinyal terkirim yang masih berjalan dan strategi aktif
   /rekap             -> hasil sinyal 7 hari terakhir (kena TP / SL)
   /pasar             -> ringkasan pasar kripto (BTC, koin paling naik/turun, Fear & Greed)
 """
@@ -99,8 +101,12 @@ def perintah_baru(state):
         if str(m.get("chat", {}).get("id")) != str(chat):
             continue
         teks = (m.get("text") or "").strip().lower()
-        cmd = teks.split()[0].split("@")[0] if teks else ""
-        if cmd in ("/start", "/scan", "/sinyal"):
+        kata = teks.split()
+        cmd = kata[0].split("@")[0] if kata else ""
+        if cmd in ("/sinyal", "/signal", "sinyal", "signal"):
+            koin = "".join(h for h in kata[1].upper() if h.isalnum()) if len(kata) > 1 else ""
+            minta.add(("sinyal", koin[:-4] if koin.endswith("USDT") else koin))
+        elif cmd in ("/start", "/scan"):
             minta.add("scan")
         elif cmd in ("/rekap", "/rangkuman", "/hasil"):
             minta.add("rekap")
@@ -442,6 +448,100 @@ def kirim_pasar(state):
     kirim("\n".join(baris))
 
 
+MASIH_LAYAK = {"4h": 3, "1h": 3}     # /sinyal: sinyal dari maksimal 3 candle terakhir
+MAKS_TELAT = 0.15                    # /sinyal: harga belum bergerak >15% jarak entry ke TP
+
+
+def calon(K, i, st, btc):
+    """(kedekatan 0-1, keterangan) kalau koin hampir memenuhi syarat strategi searah tren BTC, else None."""
+    cl, e50, e200, adx = K["cl"][i], K["e50"][i], K["e200"][i], K["adx"][i] or 0
+    if st["strat"] == "pullback":
+        x = K["r14"][i]
+        if x is None or adx < st["min_adx"] or (cl - e200) * btc <= 0 or (e50 - e200) * btc <= 0:
+            return None
+        batas = st["prm"][0] if btc > 0 else 100 - st["prm"][0]
+        jarak = (x - batas) * btc             # <= 0: RSI sudah di zona, tinggal menunggu berbalik
+        if jarak > 8:
+            return None
+        arah = "naik" if btc > 0 else "turun"
+        return (1 - max(0, jarak) / 8, f"RSI {x:.0f}, tinggal menunggu berbalik {arah}" if jarak <= 0
+                else f"RSI {x:.0f}, perlu {'turun' if btc > 0 else 'naik'} ke {batas} lalu berbalik {arah}")
+    bb, rl, os_ = st["prm"][:3]
+    x = K["r7"][i] if rl == 7 else K["r14"][i]
+    if None in (x, K["basis"][i], K["sd"][i]) or adx >= 30 or K["sd"][i] <= 0:
+        return None
+    z = (cl - K["basis"][i]) / K["sd"][i] * -btc         # seberapa jauh ke arah band yang ditunggu
+    if z < bb - 0.5 or (x if btc < 0 else 100 - x) < 70:
+        return None
+    return min(1, z / bb), f"harga dekat band {'bawah' if btc > 0 else 'atas'}, menunggu pantulan (RSI {x:.0f})"
+
+
+def minta_sinyal(state, koin, cari=""):
+    """Balasan /sinyal. Tidak memaksakan sinyal: kalau tidak ada yang memenuhi syarat, katakan apa adanya."""
+    if cari:
+        if cari + "USDT" not in koin:
+            kirim(f"{cari} tidak ada di daftar pantauan ({len(koin)} koin volume terbesar Binance). Contoh: /sinyal SOL"); return
+        koin = [cari + "USDT"]
+    btc = tren_btc()
+    tren = {1: "NAIK (hanya LONG)", -1: "TURUN (hanya SHORT)", 0: "CAMPURAN"}[btc]
+    data = {tf: unduh_semua(koin, tf) for tf in {s["tf"] for s in STRATEGI}}
+    harga = {x["symbol"]: float(x["price"]) for x in http_json(f"{BINANCE}/ticker/price")}
+    siap, tunggu = [], []
+    for u, st in enumerate(STRATEGI):
+        step = TF_DETIK[st["tf"]]
+        for sym in koin:
+            c = data[st["tf"]].get(sym)
+            live = harga.get(sym)
+            if not btc or not live or not c or len(c) < 260 or time.time() - c[-1][0] > 2 * step + 600:
+                continue
+            K = indikator(c)
+            n = len(c) - 1
+            ada = False
+            for i in range(n, n - MASIH_LAYAK[st["tf"]], -1):
+                h = sinyal_di(K, i, st["strat"], st["prm"])
+                if not h or h[0] != btc or (K["adx"][i] or 0) < st["min_adx"]:
+                    continue
+                side, sl, tp, alasan = h
+                if (live - sl) * side <= 0 or (tp - live) * side <= 0:
+                    break
+                if (live - c[i][4]) * side > MAKS_TELAT * abs(tp - c[i][4]) or abs(tp - live) / abs(live - sl) < st["min_rr"]:
+                    break
+                cek = dict(sym=sym, tf=st["tf"], t=c[i][0], side=side, entry=c[i][4], sl=sl, tp=tp, dikirim=c[i][0] + step)
+                if nilai(cek, st)[0] == "BERJALAN":          # belum kena TP/SL sejak candle sinyal tutup
+                    siap.append((u, koin.index(sym), sym, st, side, live, sl, tp, alasan, c[i][0]))
+                    ada = True
+                break
+            k = None if ada else calon(K, n, st, btc)
+            if k and st["tf"] == "4h":
+                tunggu.append((-k[0], u, koin.index(sym), f"\u2022 {sym[:-4]} ({'LONG' if btc > 0 else 'SHORT'} 4h): {k[1]}"))
+    siap.sort(key=lambda x: x[:2])
+    for _, _, sym, st, side, live, sl, tp, alasan, t in siap[:5]:
+        umur = int((time.time() - t - TF_DETIK[st["tf"]]) / 60)
+        kirim("\U0001f4e9 Permintaan /sinyal\n" + pesan(sym, st, side, live, sl, tp, alasan, t, live)
+              + f"\nSinyal ini muncul {umur // 60} jam {umur % 60} menit lalu, entry disesuaikan ke harga sekarang.")
+    teks = f"\U0001f50e /sinyal{' ' + cari if cari else ''} \u00b7 {jam(time.time())} WIB\nTren BTC 4 jam: {tren}\n\n"
+    if siap:
+        teks += f"{len(siap)} sinyal masih layak masuk" + (", 5 teratas sudah dikirim di atas.\n" if len(siap) > 5 else ", sudah dikirim di atas.\n")
+    elif not btc:
+        teks += "Tidak ada sinyal: tren BTC belum jelas, lebih baik menunggu.\n"
+    else:
+        teks += "Tidak ada sinyal yang layak masuk saat ini. Lebih baik menunggu daripada memaksakan posisi.\n"
+    if cari and data["4h"].get(koin[0]):
+        K = indikator(data["4h"][koin[0]])
+        a, b, x = K["e50"][-1], K["e200"][-1], K["cl"][-1]
+        arah = "NAIK" if x > b and a > b else "TURUN" if x < b and a < b else "CAMPURAN"
+        teks += f"\n{cari} 4 jam: harga {fmt(harga.get(koin[0], x))}, tren {arah}, RSI {K['r14'][-1] or 0:.0f}, ADX {K['adx'][-1] or 0:.0f}\n"
+    tunggu.sort()
+    if tunggu:
+        lihat, baris = set(), []
+        for _, _, k, t in tunggu:
+            if k not in lihat:
+                lihat.add(k); baris.append(t)
+        teks += "\nHampir memenuhi syarat (BELUM sinyal, jangan masuk dulu):\n" + "\n".join(baris[:6]) + "\n"
+    tutup = (int(time.time()) // 14400 + 1) * 14400
+    kirim(teks + f"\nCandle 4 jam berikutnya tutup {jam(tutup)} WIB. Bukan saran keuangan.")
+
+
 def scan_sekarang(state):
     koin, _ = top_koin(state)
     temuan = []
@@ -464,7 +564,8 @@ def scan_sekarang(state):
     teks += ("Sinyal baru dikirim otomatis begitu candle " + "/".join(sorted({s['tf'] for s in STRATEGI})) +
              f" tutup dan syaratnya terpenuhi di salah satu dari {len(koin)} koin.\n"
              "Strategi aktif:\n" + "\n".join(f"\u2022 {s['ket']} ({s['tf']})" for s in STRATEGI) +
-             "\n\n/rekap = hasil 7 hari, /pasar = ringkasan pasar. Bukan saran keuangan.")
+             "\n\n/sinyal = minta sinyal sekarang, /sinyal SOL = cek satu koin, /rekap = hasil 7 hari, /pasar = ringkasan pasar. "
+             "Bukan saran keuangan.")
     kirim(teks)
 
 
@@ -475,7 +576,7 @@ def main():
         state = {}
     if "--tes" in sys.argv:
         kirim("\u2705 Sinyal Kripto Barbar aktif. Memantau sampai 200 koin volume terbesar Binance. "
-              "Kirim /start untuk scan, /rekap untuk hasil, /pasar untuk ringkasan pasar.")
+              "Kirim /sinyal untuk minta sinyal, /rekap untuk hasil, /pasar untuk ringkasan pasar.")
         return
     if not os.environ.get("KRIPTO_TOKEN") and "--uji" not in sys.argv:
         print("Secret TELEGRAM_TOKEN_KRIPTO belum diisi: bot kripto belum jalan.")
@@ -514,6 +615,12 @@ def jalan(state):
             if st["tf"] == tf:
                 cek_strategi(state, sisa, st, state["btc"], data)
         state["pindai"][tf] = {"bar": bar, "gagal": [k for k in sisa if k not in data]}
+    for m in sorted((x for x in minta if isinstance(x, tuple)))[:3]:      # /sinyal, sesudah sinyal otomatis
+        try:
+            minta_sinyal(state, koin, m[1])
+        except Exception as e:
+            print("Permintaan /sinyal gagal:", e)
+            kirim("Permintaan /sinyal gagal karena data Binance sedang bermasalah. Coba kirim lagi beberapa menit lagi.")
 
 
 def perbarui_btc(state):
