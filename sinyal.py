@@ -84,7 +84,7 @@ def http_json(url, tries=3):
 
 def candles_yahoo(sym, tf):
     interval = {"15m": "15m", "1h": "60m"}[tf]
-    rng = {"15m": "10d", "1h": "60d"}[tf]
+    rng = {"15m": "30d", "1h": "60d"}[tf]   # 30 hari: cukup untuk cek kesehatan 3 minggu
     for host in ("query2", "query1"):
         try:
             d = http_json(f"https://{host}.finance.yahoo.com/v8/finance/chart/{sym}?range={rng}&interval={interval}")
@@ -439,6 +439,32 @@ def slot_analisa(state):
         print("Analisa gagal:", e)
         return False
     state["analisa_terakhir"] = kunci
+    return True
+
+
+def rekap_mingguan(state):
+    """Senin mulai 07:00 WIB: kirim rekap 7 hari + cek kesehatan winrate 21 hari (peringatan kalau < 55%)."""
+    wib = time.gmtime(time.time() + 7 * 3600)
+    if wib.tm_wday != 0 or wib.tm_hour < 7:
+        return False
+    kunci = time.strftime("%Y-%m-%d", wib)
+    if state.get("rekap_mingguan") == kunci:
+        return False
+    state["rekap_mingguan"] = kunci
+    try:
+        kirim("\U0001f4c5 Rekap mingguan otomatis (tiap Senin pagi)")
+        kirim_rangkuman(7)
+        h = kirim_rangkuman(21, diam=True) or {}
+        n = h.get("TP", 0) + h.get("SL", 0)
+        if n >= 10:
+            wr = h["TP"] / n * 100
+            if wr < 55:
+                kirim(f"\u26a0\ufe0f CEK KESEHATAN BOT: winrate 3 minggu terakhir {wr:.0f}% (TP {h['TP']} / SL {h['SL']}), "
+                      f"di bawah batas 55%. Kondisi pasar kemungkinan berubah. Kurangi lot dulu dan minta riset ulang.")
+            else:
+                kirim(f"\u2705 Cek kesehatan bot: winrate 3 minggu terakhir {wr:.0f}% (TP {h['TP']} / SL {h['SL']}), masih normal.")
+    except Exception as e:
+        print("Rekap mingguan gagal:", e)
     return True
 
 
@@ -1106,7 +1132,7 @@ def nilai_hasil(c, s, horizon=16):
     return ("KEDALUWARSA" if s["i"] + horizon <= len(c) - 1 else "BERJALAN"), r
 
 
-def kirim_rangkuman(hari=7):
+def kirim_rangkuman(hari=7, diam=False):
     global TF_DETIK_SIG, TF_DETIK_HTF
     batas = time.time() - hari * 86400
     try:
@@ -1117,8 +1143,9 @@ def kirim_rangkuman(hari=7):
     daftar = [(k, t) for k, t in riwayat_terkirim() if t >= batas and f"{k}|{t}" not in batal
               and k.split("|")[1] in TF_DETIK and t % TF_DETIK[k.split("|")[1]] == 0]
     if not daftar:
-        kirim(f"📒 Rangkuman {hari} hari: belum ada sinyal otomatis yang terkirim.")
-        return
+        if not diam:
+            kirim(f"📒 Rangkuman {hari} hari: belum ada sinyal otomatis yang terkirim.")
+        return {"TP": 0, "SL": 0}
     nama_dari = {sym: (nama, src) for nama, (src, sym) in ASET.items()}
     cache, baris = {}, []
     hit = {"TP": 0, "SL": 0, "KEDALUWARSA": 0, "BERJALAN": 0}
@@ -1181,7 +1208,10 @@ def kirim_rangkuman(hari=7):
             wr_k = f"{tp_ / (tp_ + sl_) * 100:.0f}%" if tp_ + sl_ else "-"
             kepala += f"{nm}: TP {tp_} / SL {sl_}, winrate {wr_k}, total {r_:+.2f}R\n"
     isi = "\n".join(baris[-35:])
+    if diam:
+        return hit
     kirim(kepala + "\n" + isi + "\n\nR = kelipatan risiko (jarak entry ke SL). Harga XAU ≈ spot. Bukan saran keuangan.")
+    return hit
 
 
 def scan_sekarang():
@@ -1301,6 +1331,8 @@ def main():
         except Exception as e:
             kirim(f"Analisa gagal dibuat: {e}")
     if slot_analisa(state):
+        berubah = True
+    if rekap_mingguan(state):
         berubah = True
     if state.get("tg_offset", 0) != off_lama:
         berubah = True
