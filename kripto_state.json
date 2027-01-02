@@ -1,0 +1,40 @@
+{
+ "btc": -1,
+ "koin": [
+  "BTCUSDT",
+  "ETHUSDT",
+  "ZECUSDT",
+  "SOLUSDT",
+  "XRPUSDT",
+  "NEARUSDT",
+  "BNBUSDT",
+  "ENAUSDT",
+  "STRKUSDT",
+  "PEPEUSDT",
+  "DOGEUSDT",
+  "TRXUSDT",
+  "ADAUSDT",
+  "SUIUSDT",
+  "UNIUSDT",
+  "BANANAUSDT",
+  "PUMPUSDT",
+  "LINKUSDT",
+  "NVDABUSDT",
+  "TAOUSDT",
+  "AVAXUSDT",
+  "BICOUSDT",
+  "QNTUSDT",
+  "WLDUSDT",
+  "LTCUSDT",
+  "AAVEUSDT",
+  "HOMEUSDT",
+  "ARBUSDT",
+  "INJUSDT",
+  "PNUTUSDT"
+ ],
+ "koin_t": 1798880141,
+ "riwayat": [],
+ "terakhir": {
+  "BTCUSDT|mr4h": 1798862400
+ }
+}
