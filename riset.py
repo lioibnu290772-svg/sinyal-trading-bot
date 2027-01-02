@@ -703,8 +703,9 @@ def uji_kripto(data, tf, strat, prm, horizon, biaya_pct=0.0012, cd=4, btc=0):
     return hasil_semua
 
 
-# ---------------------------------------------------------------- riset kripto 1 jam (2 Jan 2027)
-HARI_RISET = 365
+# ---------------------------------------------------------------- riset kripto 1 jam dan 4 jam, 2 tahun (2 Jan 2027)
+HARI_RISET = 730
+LANGKAH = {"1h": 3600, "4h": 14400}
 CD = 4                       # jeda candle antar sinyal koin yang sama (sama dengan bot)
 
 
@@ -733,8 +734,11 @@ def dasar_grid():
 
 def proses_koin(arg):
     """Semua calon trade satu koin: {idx_dasar: [(i, t, side, r, rr, tren4h_searah, adx)]}"""
-    rank, sym, c, tren = arg
+    rank, sym, c, tren, tf = arg
+    step = LANGKAH[tf]; kali = 1 if tf == "1h" else 0.625      # horizon 4 jam: mr 30, lainnya 60 candle
     c4 = S.resample(c, 14400)
+    if tf == "4h":
+        c = c4 = [x for x in c4 if x[0] + 14400 <= c[-1][0] + 3600]
     cl4 = [x[4] for x in c4]
     a, b = ema(cl4, 50), ema(cl4, 200)
     t4 = {x[0] + 14400: (1 if cl4[j] > b[j] and a[j] > b[j] else -1 if cl4[j] < b[j] and a[j] < b[j] else 0)
@@ -744,14 +748,14 @@ def proses_koin(arg):
     for k, (strat, prm, hz) in enumerate(dasar_grid()):
         rows = []
         for i, d, sl, tp in sinyal_strategi(c, strat, prm):
-            tt = c[i][0] + 3600
+            tt = c[i][0] + step
             k4 = tt // 14400 * 14400
             if tren.get(k4, 0) * d <= 0:
                 continue
             e = c[i + 1][1]
             if (e - sl) * d <= 0 or (tp - e) * d <= 0 or (e - c[i][4]) * d > 0.35 * abs(tp - c[i][4]):
                 continue
-            r = trade(c, i, d, sl, tp, by, hz)
+            r = trade(c, i, d, sl, tp, by, int(hz * kali))
             if r is None:
                 continue
             rows.append((i, tt, d, r, abs(tp - e) / abs(e - sl), t4.get(k4, 0) * d > 0, _CACHE[id(c)]["adx"][i] or 0))
@@ -760,7 +764,7 @@ def proses_koin(arg):
     return rank, sym, out
 
 
-def saring(per_koin, k, minrr, f4, adxmin):
+def saring(per_koin, k, minrr, f4, adxmin, step=3600):
     res = []
     for rank, sym, out in per_koin:
         last = -10 ** 9
@@ -804,11 +808,22 @@ def f(m):
     return f"n{m['n']:5d} ({m['ph']:.1f}/hr) WR{m['wr']:.0f}% {m['avg']:+.3f}R t{m['t']:+.1f} PF{m['pf']:.2f} DD{m['dd']:.0f}R"
 
 
+def nilai_varian(nama, tf, strat, res, bag, seg, th, hl, hu):
+    cap = batasi(res)
+    lat = [x for x in res if x[0] < th]; uji = [x for x in res if x[0] >= th]
+    fo = [ukur([x for x in lat if bag[j] <= x[0] < bag[j + 1]], hl / 3)["avg"] for j in range(3)]
+    x = dict(nama=nama, tf=tf, strat=strat, res=res, cap=cap, fo=fo, l=ukur(lat, hl), u=ukur(uji, hu),
+             cl=ukur([y for y in cap if y[0] < th], hl), cu=ukur([y for y in cap if y[0] >= th], hu), ca=ukur(cap, hl + hu),
+             sg=[ukur([y for y in cap if seg[k] <= y[0] < seg[k + 1]], 1)["avg"] for k in range(6)])
+    x["lolos"] = min(fo) > 0 and x["u"]["avg"] > 0 and x["cu"]["avg"] > 0 and x["ca"]["t"] >= 2 and x["l"]["n"] >= 150
+    return x
+
+
 def main():
     import kripto as K
     from concurrent.futures import ThreadPoolExecutor
     from multiprocessing import Pool
-    p("Riset KRIPTO 1 JAM " + time.strftime("%d %b %Y %H:%M", time.gmtime(time.time() + 7 * 3600)) + " WIB")
+    p("Riset KRIPTO 4 JAM vs 1 JAM, 2 TAHUN " + time.strftime("%d %b %Y %H:%M", time.gmtime(time.time() + 7 * 3600)) + " WIB")
     koin, _ = K.top_koin({})
 
     def ambil(s):
@@ -823,52 +838,64 @@ def main():
     bc = [x[4] for x in b4]; a, b = ema(bc, 50), ema(bc, 200)
     tren = {x[0] + 14400: (1 if bc[j] > b[j] and a[j] > b[j] else -1 if bc[j] < b[j] and a[j] < b[j] else 0)
             for j, x in enumerate(b4) if j >= 200}
-    with Pool() as po:
-        pk = po.map(proses_koin, [(n, s, c, tren) for n, (s, c) in enumerate(data)], chunksize=2)
-    t0 = d["BTCUSDT"][0][0] + 210 * 3600; t1 = d["BTCUSDT"][-1][0]
+    t0 = d["BTCUSDT"][0][0] + 210 * 14400; t1 = d["BTCUSDT"][-1][0]
     th = t0 + (t1 - t0) * 0.7
     bag = [t0 + (th - t0) * k / 3 for k in range(4)]
+    seg = [t0 + (t1 + 1 - t0) * k / 6 for k in range(7)]
     hl, hu = (th - t0) / 86400, (t1 - th) / 86400
-    p(f"{len(data)} koin, {(t1 - t0) / 86400:.0f} hari. Latih 70% awal, UJI 30% akhir. Biaya 0.12% (50 koin teratas) / 0.20% (sisanya). Semua searah tren BTC 4 jam.")
-    p("Porsi tren BTC: latih " + str({v: sum(1 for t, x in tren.items() if t < th and x == v) for v in (1, 0, -1)})
-      + " UJI " + str({v: sum(1 for t, x in tren.items() if t >= th and x == v) for v in (1, 0, -1)}))
+    tgl = lambda t: time.strftime("%d %b %y", time.gmtime(t))
+    p(f"{len(data)} koin ({sum(c[0][0] < t0 for _, c in data)} punya riwayat penuh), {tgl(t0)} s/d {tgl(t1)}. Latih 70% awal (s/d {tgl(th)}), UJI 30% akhir. "
+      "Biaya 0.12% (50 koin teratas) / 0.20%. Semua searah tren BTC 4 jam.")
+    for k in range(6):
+        v = [x for t, x in tren.items() if seg[k] <= t < seg[k + 1]]
+        p(f"Periode {k + 1}: {tgl(seg[k])} - {tgl(seg[k + 1])} | tren BTC naik {100 * v.count(1) / len(v):.0f}% turun {100 * v.count(-1) / len(v):.0f}%")
     G = dasar_grid(); H = []
-    for k, (strat, prm, hz) in enumerate(G):
-        for minrr in ((0, 0.8, 1.0, 1.3) if strat == "mr" else (0,)):
-            for f4 in (0, 1):
-                for ax in ((0,) if strat == "mr" else (0, 20, 25)):
-                    res = saring(pk, k, minrr, f4, ax)
-                    cap = batasi(res)
-                    lat = [x for x in res if x[0] < th]; uji = [x for x in res if x[0] >= th]
-                    fo = [ukur([x for x in lat if bag[j] <= x[0] < bag[j + 1]], hl / 3)["avg"] for j in range(3)]
-                    H.append(dict(nama=f"{strat} {prm} rr>={minrr} tren4h{f4} adx>={ax}", strat=strat, res=res, cap=cap, fo=fo,
-                                  l=ukur(lat, hl), u=ukur(uji, hu), cl=ukur([x for x in cap if x[0] < th], hl),
-                                  cu=ukur([x for x in cap if x[0] >= th], hu)))
+    for tf in ("4h", "1h"):
+        with Pool() as po:
+            pk = po.map(proses_koin, [(n, s, c, tren, tf) for n, (s, c) in enumerate(data)], chunksize=2)
+        for k, (strat, prm, hz) in enumerate(G):
+            for minrr in ((0, 0.8, 1.0, 1.3) if strat == "mr" else (0,)):
+                for f4 in ((0, 1) if tf == "1h" or strat == "mr" else (0,)):
+                    for ax in ((0,) if strat == "mr" else (0, 20, 25)):
+                        res = [x for x in saring(pk, k, minrr, f4, ax, LANGKAH[tf]) if x[0] >= t0]
+                        H.append(nilai_varian(f"{tf} {strat} {prm} rr>={minrr} tren4h{f4} adx>={ax}", tf, strat, res, bag, seg, th, hl, hu))
+        del pk
 
     def cetak(x):
-        p(x["nama"])
-        p("   latih " + f(x["l"]) + " | bagian " + " ".join("%+.2f" % v for v in x["fo"]))
-        p("   UJI   " + f(x["u"]))
-        p("   dgn batas 3/arah/4jam: latih " + f(x["cl"]) + " | UJI " + f(x["cu"]))
-    p(f"\n{len(H)} varian.\n== YANG LIVE SEKARANG")
-    for x in H:
-        if x["nama"] in ("mr (2.0, 7, 20, 2.5, 0) rr>=0 tren4h0 adx>=0", "mr (2.0, 7, 20, 2.5, 0) rr>=1.0 tren4h0 adx>=0",
-                         "pullback (35, 1.5, 1.0) rr>=0 tren4h0 adx>=0"):
-            cetak(x)
-    ok = [x for x in H if x["l"]["n"] >= 150 and min(x["fo"]) > 0]
-    p(f"\n{len(ok)} varian untung di ketiga bagian latih; {sum(x['u']['avg'] > 0 for x in ok)} di antaranya untung di UJI.")
-    for strat in ("mr", "pullback", "breakout"):
-        v = sorted([x for x in H if x["strat"] == strat and x["l"]["n"] >= 150], key=lambda x: -x["l"]["t"])
-        p(f"\n== {strat}: semua varian rata-rata latih {sum(x['l']['avg'] for x in v) / max(1, len(v)):+.3f}R UJI {sum(x['u']['avg'] for x in v) / max(1, len(v)):+.3f}R"
-          f" (UJI positif {sum(x['u']['avg'] > 0 for x in v)}/{len(v)}). 6 teratas menurut LATIH:")
-        for x in v[:6]:
-            cetak(x)
-            for nm, lo, hi in (("koin 1-30", 0, 30), ("31-80", 30, 80), ("81+", 80, 999)):
-                z = [y for y in x["res"] if lo <= y[1] < hi]
-                p(f"      {nm}: latih {f(ukur([y for y in z if y[0] < th], hl))} | UJI {f(ukur([y for y in z if y[0] >= th], hu))}")
-            for nm, sd in (("LONG", 1), ("SHORT", -1)):
-                z = [y for y in x["res"] if y[2] == sd]
-                p(f"      {nm}: latih {f(ukur([y for y in z if y[0] < th], hl))} | UJI {f(ukur([y for y in z if y[0] >= th], hu))}")
+        p(("LOLOS " if x["lolos"] else "") + x["nama"])
+        p("   latih " + f(x["l"]) + " | bagian " + " ".join("%+.2f" % v for v in x["fo"]) + " | UJI " + f(x["u"]))
+        p("   dgn batas bot: latih " + f(x["cl"]) + " | UJI " + f(x["cu"]))
+        p("   dgn batas bot, 2 tahun: " + f(x["ca"]) + " | per periode " + " ".join("%+.2f" % v for v in x["sg"]))
+        for nm, sd in (("LONG", 1), ("SHORT", -1)):
+            z = [y for y in x["cap"] if y[2] == sd]
+            p(f"      {nm} dgn batas bot: latih {f(ukur([y for y in z if y[0] < th], hl))} | UJI {f(ukur([y for y in z if y[0] >= th], hu))}")
+    N = {x["nama"]: x for x in H}
+    p(f"\n{len(H)} varian. LOLOS = untung di 3 bagian latih, untung di UJI, dan dengan batas bot t >= 2 selama 2 tahun.")
+    p("\n== PERNAH / SEDANG DIPAKAI BOT")
+    lama = ["4h pullback (40, 2.0, 1.5) rr>=0 tren4h0 adx>=0", "4h mr (2.0, 7, 20, 2.5, 0) rr>=0 tren4h0 adx>=0",
+            "4h mr (2.0, 7, 20, 2.5, 0) rr>=1.0 tren4h0 adx>=0", "1h mr (2.0, 7, 20, 2.5, 0) rr>=1.0 tren4h0 adx>=0",
+            "1h pullback (35, 1.5, 1.0) rr>=0 tren4h0 adx>=0"]
+    for n in lama:
+        cetak(N[n])
+    p("Gabungan bot 4 jam lama (pullback + mr):")
+    cetak(nilai_varian("gabungan 4h", "4h", "gab", sorted(N[lama[0]]["res"] + N[lama[1]]["res"]), bag, seg, th, hl, hu))
+    batas_des = t1 - 240 * 86400
+    p("Data SEBELUM 240 hari terakhir (tidak dipakai saat strategi 4 jam dipilih Des 2026):")
+    for n in lama[:2]:
+        z = [y for y in N[n]["res"] if y[0] < batas_des]
+        p("   " + n + ": " + f(ukur(z, (batas_des - t0) / 86400)) + " | dgn batas bot " + f(ukur(batasi(z), (batas_des - t0) / 86400)))
+    for tf in ("4h", "1h"):
+        for strat in ("mr", "pullback", "breakout"):
+            v = sorted([x for x in H if x["tf"] == tf and x["strat"] == strat and x["l"]["n"] >= 150], key=lambda x: -x["cl"]["t"])
+            m = lambda k: sum(x[k]["avg"] for x in v) / max(1, len(v))
+            p(f"\n== {tf} {strat}: {len(v)} varian, rata-rata latih {m('l'):+.3f}R UJI {m('u'):+.3f}R | dgn batas bot latih {m('cl'):+.3f}R UJI {m('cu'):+.3f}R"
+              f" | UJI positif {sum(x['cu']['avg'] > 0 for x in v)} | LOLOS {sum(x['lolos'] for x in v)}. 4 teratas menurut LATIH:")
+            for x in v[:4]:
+                cetak(x)
+    L = sorted([x for x in H if x["lolos"]], key=lambda x: -x["ca"]["t"])
+    p(f"\n== SEMUA YANG LOLOS: {len(L)} (menurut t 2 tahun, maks 25)")
+    for x in L[:25]:
+        p(f"{x['nama']} | {f(x['ca'])} | latih {x['cl']['avg']:+.3f} UJI {x['cu']['avg']:+.3f} | periode " + " ".join("%+.2f" % v for v in x["sg"]))
     open("riset_hasil.txt", "w").write("\n".join(OUT) + "\n")
 
 
