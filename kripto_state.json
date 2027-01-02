@@ -10,6 +10,7 @@
   "BROCCOLI714USDT|mr4h": 1798876800,
   "BTCUSDT|mr4h": 1798891200,
   "CAKEUSDT|mr4h": 1798891200,
+  "CKBUSDT|mr1h": 1798909200,
   "COWUSDT|mr1h": 1798902000,
   "DIAUSDT|pb4h": 1798876800,
   "DOGEUSDT|mr4h": 1798876800,
@@ -209,7 +210,7 @@
  "koin_t": 1798906831,
  "pindai": {
   "1h": {
-   "bar": 1798905600,
+   "bar": 1798909200,
    "gagal": []
   },
   "4h": {
