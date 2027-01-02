@@ -34,18 +34,24 @@ BIAYA = 0.0012               # perkiraan biaya + slippage per trade (0.12% dari 
 MAKS_KEJAR = 0.35            # jangan kirim kalau harga live sudah bergerak >35% dari entry ke TP
 
 # Strategi terpilih dari riset (diisi setelah riset): lihat STRATEGI di bawah.
-# 2 Jan 2027: riset 1 jam setahun (163 koin, 426 varian): tidak ada varian yang untung di semua bagian data. Pullback 1 jam
-# dicabut karena rugi (-0.11R di data latih). Pantulan Bollinger dengan R:R minimal 1 hasilnya sekitar impas.
+# Riset 2 Jan 2027 (2 tahun, 165 koin, lihat riset_hasil.txt): 39 dari 309 varian 4 jam lolos, 0 dari 426 varian 1 jam.
+# 1 jam tetap dikirim atas permintaan pemilik, dengan peringatan di pesannya.
 STRATEGI = [
-    dict(id="mr1h", tf="1h", strat="mr", prm=(2.0, 7, 20, 2.5, 0), horizon=48, cd=4, min_rr=1.0,
-         ket="Pantulan Bollinger 1 jam + filter tren BTC", horizon_teks="2 hari",
-         catatan="Uji setahun, 163 koin: winrate \u00b150%, hasil rata-rata sekitar impas (+0.02R data latih, 0.00R data uji). "
-                 "Belum terbukti untung."),
+    dict(id="pb4h", tf="4h", strat="pullback", prm=(35, 2.0, 1.0), horizon=60, cd=4, min_rr=0, min_adx=25,
+         ket="Pullback searah tren 4 jam + filter tren BTC", horizon_teks="10 hari", label="\u2b50 4 JAM \u00b7 lolos uji 2 tahun",
+         catatan="Uji 2 tahun, 165 koin: winrate \u00b159%, rata-rata +0.14R per sinyal. Hasil nyata bisa lebih rendah."),
+    dict(id="mr4h", tf="4h", strat="mr", prm=(2.0, 7, 20, 2.5, 0), horizon=30, cd=4, min_rr=0, min_adx=0,
+         ket="Pantulan Bollinger 4 jam + filter tren BTC", horizon_teks="5 hari", label="\U0001f539 4 JAM \u00b7 hasil uji 2 tahun positif",
+         catatan="Uji 2 tahun, 165 koin: winrate \u00b164%, rata-rata +0.10R per sinyal. Hasil nyata bisa lebih rendah."),
+    dict(id="mr1h", tf="1h", strat="mr", prm=(2.0, 7, 20, 2.5, 0), horizon=48, cd=4, min_rr=1.0, min_adx=0,
+         ket="Pantulan Bollinger 1 jam + filter tren BTC", horizon_teks="2 hari", label="\u26a0\ufe0f 1 JAM \u00b7 TIDAK lolos uji, untuk demo saja",
+         catatan="Uji 2 tahun, 165 koin: winrate \u00b148%, rata-rata -0.04R per sinyal (sedikit rugi)."),
 ]
 # sudah tidak mengirim sinyal, hanya supaya sinyal lama tetap bisa dinilai di /rekap
 STRATEGI_LAMA = [dict(id="pb1h", tf="1h", horizon=96)]
 MAKS_LEVERAGE = 3
-MAKS_PER_ARAH = 3            # maks sinyal baru per arah (LONG/SHORT) per 4 jam: koin kripto bergerak bareng
+RISIKO = 0.5                 # % modal yang hilang kalau kena SL
+MAKS_PER_ARAH = 3            # maks sinyal baru per strategi per arah per 4 jam: koin kripto bergerak bareng
 TF_DETIK = {"15m": 900, "1h": 3600, "4h": 14400}
 
 
@@ -167,7 +173,7 @@ def unduh_semua(koin, tf):
     """Candle semua koin sekaligus: {simbol: candles}. Koin yang gagal tidak dimasukkan."""
     def satu(sym):
         try:
-            return sym, candles(sym, tf, 300)
+            return sym, candles(sym, tf, 500)
         except Exception as e:
             print("Data gagal:", sym, e)
             return sym, None
@@ -275,8 +281,8 @@ def pesan(sym, st, side, entry, sl, tp, alasan, t_bar, live=None):
     jenis = "\U0001f7e2 LONG" if buy else "\U0001f534 SHORT"
     pasar = "\u2705 Bisa SPOT (beli koinnya) atau futures long" if buy else "\u26a0\ufe0f Hanya FUTURES (short), tidak bisa spot"
     lev = max(1, min(MAKS_LEVERAGE, int(10 / max(sl_pct, 0.5))))
-    posisi = 1 / sl_pct * 100                   # % modal supaya rugi di SL = 1% modal
-    teks = (f"{jenis} {nama}/USDT ({st['tf']}) \u00b7 {jam(t_bar + TF_DETIK[st['tf']])} WIB\n"
+    posisi = RISIKO / sl_pct * 100              # % modal supaya rugi di SL = RISIKO
+    teks = (f"{st['label']}\n{jenis} {nama}/USDT ({st['tf']}) \u00b7 {jam(t_bar + TF_DETIK[st['tf']])} WIB\n"
             f"Strategi: {st['ket']}\n{pasar}\n\n"
             f"{alasan} R:R {rr:.2f}. {st['catatan']}"
             + (" Catatan: di backtest, sinyal LONG lebih lemah daripada SHORT; pakai lot kecil." if buy else "")
@@ -284,7 +290,7 @@ def pesan(sym, st, side, entry, sl, tp, alasan, t_bar, live=None):
             f"Entry: {fmt(entry)}" + (" (harga live saat dikirim)" if live else "") + "\n"
             f"TP: {fmt(tp)} ({'+' if buy else '-'}{tp_pct:.2f}%)\n"
             f"SL: {fmt(sl)} ({'-' if buy else '+'}{sl_pct:.2f}%)\n\n"
-            f"Futures: nilai posisi maks {posisi:.0f}% modal (rugi di SL = 1% modal), leverage maks {lev}x, margin isolated. "
+            f"Futures: nilai posisi maks {posisi:.0f}% modal (rugi di SL = {RISIKO}% modal), leverage maks {lev}x, margin isolated. "
             f"Kalau {st['horizon_teks']} belum kena TP/SL, pertimbangkan tutup.\n"
             f"Sinyal bantu, bukan saran keuangan.")
     return teks
@@ -312,9 +318,12 @@ def cek_strategi(state, koin, st, btc, data, kirim_sinyal=True):
             continue                     # candle ini sudah diputuskan
         live = harga_live(sym)
         entry = live or c[i][4]
-        baru = [r for r in state.get("riwayat", []) if r["side"] == side and time.time() - r["dikirim"] < 4 * 3600]
+        baru = [r for r in state.get("riwayat", []) if r["side"] == side and r["id"] == st["id"]
+                and time.time() - r["dikirim"] < 4 * 3600]
         if side * btc <= 0:
             lewat = "melawan / tanpa tren BTC"
+        elif (K["adx"][i] or 0) < st["min_adx"]:
+            lewat = "ADX di bawah batas"
         elif (entry - sl) * side <= 0 or (tp - entry) * side <= 0:
             lewat = "harga sudah lewat SL/TP"
         elif (entry - c[i][4]) * side > MAKS_KEJAR * abs(tp - c[i][4]):
@@ -491,7 +500,7 @@ def jalan(state):
         kirim_rekap(state)
     if "pasar" in minta:
         kirim_pasar(state)
-    for tf in sorted({s["tf"] for s in STRATEGI}):
+    for tf in sorted({s["tf"] for s in STRATEGI}, key=lambda x: -TF_DETIK[x]):      # 4 jam didahulukan
         bar = int(time.time()) // TF_DETIK[tf] * TF_DETIK[tf] - TF_DETIK[tf]      # candle tertutup terakhir
         catat = state.setdefault("pindai", {}).get(tf, {})
         sisa = [k for k in catat["gagal"] if k in koin] if catat.get("bar") == bar else koin
