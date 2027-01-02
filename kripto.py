@@ -1,7 +1,7 @@
 """
 Sinyal Kripto Barbar - bot sinyal kripto gratis (GitHub Actions + Telegram).
 
-Data: Binance (data-api.binance.vision, real-time, tanpa akun). Memantau 100 koin USDT dengan volume
+Data: Binance (data-api.binance.vision, real-time, tanpa akun). Memantau sampai 200 koin USDT dengan volume
 terbesar. Strategi & parameter dipilih dari riset (riset.py) di 30 koin terbesar saja.
 
 Perintah Telegram (ke bot @sinyal_kripto_barbar_bot):
@@ -23,23 +23,24 @@ BINANCE = "https://data-api.binance.vision/api/v3"
 UA = "Mozilla/5.0 (sinyal-kripto-bot)"
 STABIL = {"USDC", "FDUSD", "TUSD", "USDP", "DAI", "EUR", "AEUR", "EURI", "PAXG", "XAUT", "BUSD", "USD1", "USDE",
           "BFUSD", "RLUSD", "XUSD", "UST"}
-JUMLAH_KOIN = 100
-MIN_VOLUME = 1_000_000       # volume 24 jam minimal (USDT), supaya koin yang terlalu sepi tidak ikut
-PARALEL = 8                  # jumlah unduhan bersamaan, supaya 100 koin tetap cepat
+JUMLAH_KOIN = 200
+MIN_VOLUME = 500_000         # volume 24 jam minimal (USDT), supaya koin yang terlalu sepi tidak ikut
+PARALEL = 8                  # jumlah unduhan bersamaan, supaya 200 koin tetap cepat
 # token saham di Binance (akhiran B), bukan kripto
 TOKEN_SAHAM = {x + "B" for x in ("NVDA", "TSLA", "AAPL", "MSFT", "AMZN", "GOOGL", "META", "MSTR", "COIN", "HOOD",
-                                 "CRCL", "SPY", "QQQ")}
+                                 "CRCL", "SPY", "QQQ", "SNDK", "SPCX", "SOXL", "SOXS", "ANT")}
 BIAYA = 0.0012               # perkiraan biaya + slippage per trade (0.12% dari harga)
 MAKS_KEJAR = 0.35            # jangan kirim kalau harga live sudah bergerak >35% dari entry ke TP
 
 # Strategi terpilih dari riset (diisi setelah riset): lihat STRATEGI di bawah.
+# 2 Jan 2027: diganti dari 4 jam ke 1 jam atas permintaan pemilik. Di riset 17 Des 2026 hasil 1 jam lebih tipis daripada 4 jam.
 STRATEGI = [
-    dict(id="pb4h", tf="4h", strat="pullback", prm=(40, 2.0, 1.5), horizon=60, cd=4,
-         ket="Pullback searah tren 4 jam + filter tren BTC", horizon_teks="10 hari",
-         catatan="Backtest 240 hari, 30 koin: rata-rata +0.20R per sinyal di data uji, winrate \u00b148%, \u00b11.9 sinyal/hari."),
-    dict(id="mr4h", tf="4h", strat="mr", prm=(2.0, 7, 20, 2.5, 0), horizon=30, cd=4,
-         ket="Pantulan Bollinger 4 jam + filter tren BTC", horizon_teks="5 hari",
-         catatan="Backtest 240 hari, 30 koin: winrate \u00b165%, untung di 27 dari 30 koin, \u00b10.6 sinyal/hari."),
+    dict(id="mr1h", tf="1h", strat="mr", prm=(2.0, 7, 20, 2.5, 0), horizon=48, cd=4,
+         ket="Pantulan Bollinger 1 jam + filter tren BTC", horizon_teks="2 hari",
+         catatan="Backtest 30 koin (rata-rata 8 varian 1 jam): +0.20R di data uji, tetapi -0.02R di data latih. Belum terbukti stabil."),
+    dict(id="pb1h", tf="1h", strat="pullback", prm=(35, 1.5, 1.0), horizon=96, cd=4,
+         ket="Pullback searah tren 1 jam + filter tren BTC", horizon_teks="4 hari",
+         catatan="Backtest 30 koin: winrate \u00b157%, rata-rata hanya +0.06R per sinyal di data uji. Untungnya tipis."),
 ]
 MAKS_PER_ARAH = 3            # maks sinyal baru per arah (LONG/SHORT) per 4 jam: koin kripto bergerak bareng
 TF_DETIK = {"15m": 900, "1h": 3600, "4h": 14400}
@@ -449,7 +450,7 @@ def main():
     except Exception:
         state = {}
     if "--tes" in sys.argv:
-        kirim("\u2705 Sinyal Kripto Barbar aktif. Memantau sampai 100 koin volume terbesar Binance. "
+        kirim("\u2705 Sinyal Kripto Barbar aktif. Memantau sampai 200 koin volume terbesar Binance. "
               "Kirim /start untuk scan, /rekap untuk hasil, /pasar untuk ringkasan pasar.")
         return
     if not os.environ.get("KRIPTO_TOKEN") and "--uji" not in sys.argv:
