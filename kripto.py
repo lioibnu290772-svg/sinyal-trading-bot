@@ -1,8 +1,8 @@
 """
 Sinyal Kripto Barbar - bot sinyal kripto gratis (GitHub Actions + Telegram).
 
-Data: Binance (data-api.binance.vision, real-time, tanpa akun). Memantau 30 koin USDT dengan volume
-terbesar. Strategi & parameter dipilih dari riset (riset.py) di 30 koin ini.
+Data: Binance (data-api.binance.vision, real-time, tanpa akun). Memantau 100 koin USDT dengan volume
+terbesar. Strategi & parameter dipilih dari riset (riset.py) di 30 koin terbesar saja.
 
 Perintah Telegram (ke bot @sinyal_kripto_barbar_bot):
   /start atau /scan  -> scan sekarang: sinyal yang masih valid, atau kondisi koin teratas
@@ -14,6 +14,7 @@ import os
 import sys
 import time
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 import sinyal as S   # pakai fungsi indikator yang sama dengan bot emas
 
@@ -22,7 +23,12 @@ BINANCE = "https://data-api.binance.vision/api/v3"
 UA = "Mozilla/5.0 (sinyal-kripto-bot)"
 STABIL = {"USDC", "FDUSD", "TUSD", "USDP", "DAI", "EUR", "AEUR", "EURI", "PAXG", "XAUT", "BUSD", "USD1", "USDE",
           "BFUSD", "RLUSD", "XUSD", "UST"}
-JUMLAH_KOIN = 30
+JUMLAH_KOIN = 100
+MIN_VOLUME = 1_000_000       # volume 24 jam minimal (USDT), supaya koin yang terlalu sepi tidak ikut
+PARALEL = 8                  # jumlah unduhan bersamaan, supaya 100 koin tetap cepat
+# token saham di Binance (akhiran B), bukan kripto
+TOKEN_SAHAM = {x + "B" for x in ("NVDA", "TSLA", "AAPL", "MSFT", "AMZN", "GOOGL", "META", "MSTR", "COIN", "HOOD",
+                                 "CRCL", "SPY", "QQQ")}
 BIAYA = 0.0012               # perkiraan biaya + slippage per trade (0.12% dari harga)
 MAKS_KEJAR = 0.35            # jangan kirim kalau harga live sudah bergerak >35% dari entry ke TP
 
@@ -111,26 +117,30 @@ def jam(t):
 
 # ---------------------------------------------------------------- data
 def top_koin(state):
-    """30 koin USDT volume terbesar 24 jam (diperbarui tiap 6 jam)."""
-    if state.get("koin") and time.time() - state.get("koin_t", 0) < 6 * 3600:
+    """Koin USDT volume terbesar 24 jam, maks JUMLAH_KOIN (diperbarui tiap 6 jam)."""
+    if state.get("koin") and state.get("koin_n") == JUMLAH_KOIN and time.time() - state.get("koin_t", 0) < 6 * 3600:
         return state["koin"], False
     d = http_json(f"{BINANCE}/ticker/24hr")
-    rows = [x for x in d if x["symbol"].endswith("USDT") and x["symbol"][:-4] not in STABIL
+    rows = [x for x in d if x["symbol"].endswith("USDT") and x["symbol"][:-4] not in STABIL and x["symbol"][:-4] not in TOKEN_SAHAM
+            and float(x["quoteVolume"]) >= MIN_VOLUME
             and "USD" not in x["symbol"][:-4] and len(x["symbol"][:-4]) >= 2
             and not any(k in x["symbol"] for k in ("UP", "DOWN", "BULL", "BEAR"))]
     rows.sort(key=lambda x: -float(x["quoteVolume"]))
-    koin = []
-    for x in rows[:JUMLAH_KOIN + 25]:            # koin baru / token saham (riwayat < ~200 hari) dilewati
-        if len(koin) >= JUMLAH_KOIN:
-            break
+    def cukup_lama(sym):                         # koin baru (riwayat < 200 hari) dilewati
         try:
-            lama = http_json(f"{BINANCE}/klines?symbol={x['symbol']}&interval=1d&limit=200", tries=2)
-            if len(lama) >= 200:
-                koin.append(x["symbol"])
+            return len(http_json(f"{BINANCE}/klines?symbol={sym}&interval=1d&limit=200", tries=2)) >= 200
         except Exception:
-            pass
+            return False
+
+    calon = [x["symbol"] for x in rows[:JUMLAH_KOIN + 60]]
+    with ThreadPoolExecutor(PARALEL) as ex:
+        lolos = list(ex.map(cukup_lama, calon))
+    koin = [sym for sym, ok in zip(calon, lolos) if ok][:JUMLAH_KOIN]
+    if not koin:
+        raise RuntimeError("Daftar koin kosong: data Binance gagal diambil")
     state["koin"] = koin
     state["koin_t"] = int(time.time())
+    state["koin_n"] = JUMLAH_KOIN
     return state["koin"], True
 
 
@@ -142,6 +152,18 @@ def candles(sym, tf, limit=400, sampai=None):
     step = TF_DETIK[tf]
     return [(int(x[0]) // 1000, float(x[1]), float(x[2]), float(x[3]), float(x[4])) for x in d
             if int(x[0]) // 1000 + step <= time.time()]          # hanya candle yang sudah tutup
+
+
+def unduh_semua(koin, tf):
+    """Candle semua koin sekaligus: {simbol: candles}. Koin yang gagal tidak dimasukkan."""
+    def satu(sym):
+        try:
+            return sym, candles(sym, tf, 400)
+        except Exception as e:
+            print("Data gagal:", sym, e)
+            return sym, None
+    with ThreadPoolExecutor(PARALEL) as ex:
+        return {sym: c for sym, c in ex.map(satu, koin) if c}
 
 
 def harga_live(sym):
@@ -259,16 +281,12 @@ def pesan(sym, st, side, entry, sl, tp, alasan, t_bar, live=None):
 
 
 # ---------------------------------------------------------------- inti
-def cek_strategi(state, koin, st, btc, kirim_sinyal=True):
+def cek_strategi(state, koin, st, btc, data, kirim_sinyal=True):
     """Cari sinyal di candle tertutup terakhir untuk semua koin. Kembalikan daftar sinyal yang terkirim."""
     terkirim = []
     for sym in koin:
-        try:
-            c = candles(sym, st["tf"] if st["tf"] != "4h" else "4h", 400)
-        except Exception as e:
-            print("Data gagal:", sym, e)
-            continue
-        if len(c) < 260:
+        c = data.get(sym)
+        if not c or len(c) < 260:
             continue
         K = indikator(c)
         i = len(c) - 1
@@ -431,7 +449,7 @@ def main():
     except Exception:
         state = {}
     if "--tes" in sys.argv:
-        kirim("\u2705 Sinyal Kripto Barbar aktif. Memantau 30 koin volume terbesar Binance. "
+        kirim("\u2705 Sinyal Kripto Barbar aktif. Memantau sampai 100 koin volume terbesar Binance. "
               "Kirim /start untuk scan, /rekap untuk hasil, /pasar untuk ringkasan pasar.")
         return
     if not os.environ.get("KRIPTO_TOKEN") and "--uji" not in sys.argv:
@@ -456,8 +474,10 @@ def main():
                   + ({1: "Bot sekarang hanya mengirim sinyal LONG (bisa spot).", -1: "Bot sekarang hanya mengirim sinyal SHORT (futures).",
                       0: "Bot berhenti mengirim sinyal baru sampai tren BTC jelas."})[btc])
         state["btc"] = btc
+    data = {tf: unduh_semua(koin, tf) for tf in sorted({s["tf"] for s in STRATEGI})}
+    print(f"Dipantau {len(koin)} koin, data masuk: " + ", ".join(f"{tf} {len(d)}" for tf, d in data.items()))
     for st in STRATEGI:
-        cek_strategi(state, koin, st, btc)
+        cek_strategi(state, koin, st, btc, data[st["tf"]])
     batas = time.time() - 30 * 86400
     state["riwayat"] = [r for r in state.get("riwayat", []) if r["dikirim"] >= batas]
     if json.dumps(state, sort_keys=True) != lama:
